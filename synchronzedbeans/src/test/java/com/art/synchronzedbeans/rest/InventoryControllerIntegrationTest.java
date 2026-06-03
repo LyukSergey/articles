@@ -96,7 +96,7 @@ class InventoryControllerIntegrationTest {
                 restTemplate.getForObject(
                         url("/inventory/stock/SKU-2"),
                         Integer.class);
-                responseTimes.set(id, System.currentTimeMillis() - testStart); // від початку тесту
+                responseTimes.set(id, System.currentTimeMillis() - testStart);
                 allDone.countDown();
             });
         }
