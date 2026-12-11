@@ -95,6 +95,10 @@
     <li><a href="#t8">ConfigMap — конфігурація окремо від образу</a></li>
     <li><a href="#t9">Secret — чутливі дані (і чому це не шифрування)</a></li>
     <li><a href="#t10">Ingress — HTTP/HTTPS-маршрутизація ззовні</a></li>
+    <li><a href="#t11">StatefulSet і БД у кластері (vs зовнішня БД)</a></li>
+    <li><a href="#t12">PersistentVolume і PVC — сховище, що переживає Pod</a></li>
+    <li><a href="#t13">Health checks: liveness / readiness / startup probes</a></li>
+    <li><a href="#t14">Підключення застосунку до БД (Service-DNS, connection string, міграції)</a></li>
     <li><a href="#lab"><b>Практика: розгортаємо власний застосунок вручну</b></a></li>
   </ol>
 </nav>
@@ -1193,6 +1197,452 @@ curl http://shop.local/api</code></pre>
       <label data-correct><input type="radio" name="q10_4"> У Secret типу tls</label>
       <label><input type="radio" name="q10_4"> Прямо в YAML Ingress відкритим текстом</label>
       <div class="explain">Сертифікат і ключ кладуть у Secret типу <code>kubernetes.io/tls</code> і посилаються на нього з Ingress.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 11 ───────────────────────── -->
+<section class="topic" id="t11">
+  <h2 class="tt">11. StatefulSet і БД у кластері (vs зовнішня БД)</h2>
+  <span class="tag">statefulset · бази даних</span>
+
+  <p>Досі ми піднімали <code>nginx</code> через Deployment — і це правильно для <i>stateless</i>-застосунків
+  (кожен Pod взаємозамінний, дані не свої). Але база даних — інша історія: їй потрібне <b>власне стабільне
+  сховище</b> й <b>стабільне ім'я</b>. Для таких застосунків є <b>StatefulSet</b>.</p>
+
+  <div class="terms">
+    <span class="term"><b>Stateless застосунок</b> — не зберігає власного стану між запитами; будь-який Pod
+      можна вбити й замінити без наслідків (напр. веб-сервер nginx). Йому пасує Deployment.</span>
+    <span class="term"><b>Stateful застосунок</b> — тримає власні дані (БД, черга, кеш із диском). Pod не
+      взаємозамінний: у нього «своє» сховище і часто «своя» роль. Йому пасує StatefulSet.</span>
+    <span class="term"><b>StatefulSet</b> — об'єкт Kubernetes для stateful-застосунків: дає кожному Pod
+      <i>стабільну «липку» ідентичність</i> (ім'я й сховище зберігаються при пересозданні).</span>
+    <span class="term"><b>Стабільне ім'я (sticky identity)</b> — Pod'и StatefulSet звуться не випадково, а
+      за порядковим номером: <code>db-0</code>, <code>db-1</code>, <code>db-2</code>. Перезапустився
+      <code>db-0</code> — він знову <code>db-0</code> (а не випадковий хеш, як у Deployment).</span>
+    <span class="term"><b>Headless Service</b> — Service з <code>clusterIP: None</code>. Потрібен
+      StatefulSet обов'язково: дає кожному Pod власне DNS-ім'я
+      (<code>db-0.db.namespace.svc.cluster.local</code>) замість одного спільного віртуального IP.</span>
+    <span class="term"><b><code>volumeClaimTemplates</code></b> — «шаблон» запиту сховища в StatefulSet:
+      Kubernetes сам створює окремий PersistentVolumeClaim (тема 12) на кожен Pod. Тому <code>db-0</code> і
+      <code>db-1</code> мають <i>різні</i> диски зі своїми даними.</span>
+    <span class="term"><b>Впорядковані операції</b> — StatefulSet розгортає/масштабує/видаляє Pod'и
+      по черзі за номером (<code>db-0</code> → <code>db-1</code> → …), а не всі одразу, як Deployment.</span>
+  </div>
+
+  <h3>Deployment vs StatefulSet — коротко</h3>
+  <ul>
+    <li><b>Імена Pod:</b> Deployment — випадковий хеш; StatefulSet — стабільні <code>db-0</code>, <code>db-1</code>.</li>
+    <li><b>Сховище:</b> Deployment — за замовчуванням ефемерне (зникає з Pod); StatefulSet — власний постійний диск на кожен Pod.</li>
+    <li><b>Порядок:</b> Deployment — без гарантій; StatefulSet — суворо по черзі.</li>
+    <li><b>Для чого:</b> Deployment — веб/API/stateless; StatefulSet — БД, черги, кластерні системи (PostgreSQL, MySQL, Kafka, ZooKeeper).</li>
+  </ul>
+
+  <h3>Приклад: PostgreSQL як StatefulSet + headless Service</h3>
+  <pre><code><span class="cmt"># headless Service: clusterIP None -> стабільний DNS кожному Pod</span>
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+spec:
+  clusterIP: None            <span class="cmt"># саме це робить Service "headless"</span>
+  selector: { app: db }
+  ports:
+    - port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: "db"          <span class="cmt"># посилання на headless Service (обов'язково)</span>
+  replicas: 1
+  selector:
+    matchLabels: { app: db }
+  template:
+    metadata:
+      labels: { app: db }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          ports: [{ containerPort: 5432 }]
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:          <span class="cmt"># пароль — із Secret (тема 9)</span>
+                  name: db-secret
+                  key: password
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data   <span class="cmt"># сюди Postgres пише дані</span>
+  volumeClaimTemplates:        <span class="cmt"># на КОЖЕН Pod — свій окремий диск</span>
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi</code></pre>
+
+  <div class="warnbox"><b>Чому БД у Kubernetes — обережна тема (важливо на співбесіді).</b> Запустити БД у
+  кластері <i>можна</i>, але у проді часто <b>не варто</b>: бекапи, відновлення, реплікація, failover, апгрейди
+  БД — усе лягає на тебе, і помилка коштує даних. Тому поширений вибір: <b>stateless-застосунки — у
+  Kubernetes, а БД — зовнішня керована</b> (AWS RDS, Cloud SQL, окремий сервер), і застосунок просто
+  ходить до неї за адресою. У кластер БД беруть свідомо (є команда, оператор типу CloudNativePG/Zalando,
+  розуміння ризиків). Для <i>локального навчання</i> в Minikube — StatefulSet цілком ок.</div>
+
+  <div class="note">Ще одна тонкість: видалення або масштабування StatefulSet <b>НЕ видаляє</b> створені
+  диски (PVC) — це захист даних. Прибирати їх треба свідомо вручну. Протилежність «необережному»
+  <code>kubectl delete</code>.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 11</h4>
+    <div class="q">
+      <p class="qt">1. Коли потрібен StatefulSet замість Deployment?</p>
+      <label data-correct><input type="radio" name="q11_1"> Для stateful-застосунків (БД, черги): треба стабільне ім'я й власне постійне сховище</label>
+      <label><input type="radio" name="q11_1"> Завжди, Deployment застарів</label>
+      <label><input type="radio" name="q11_1"> Тільки для веб-серверів</label>
+      <div class="explain">Deployment — для stateless (взаємозамінні Pod'и). StatefulSet — коли Pod має «свою» ідентичність і дані.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Як звуться Pod'и StatefulSet <code>db</code>?</p>
+      <label data-correct><input type="radio" name="q11_2"> Стабільно за номером: db-0, db-1, db-2</label>
+      <label><input type="radio" name="q11_2"> З випадковим хешем, напр. db-7f9c2</label>
+      <label><input type="radio" name="q11_2"> Усі однаково: db</label>
+      <div class="explain">Стабільні порядкові імена — перезапущений db-0 лишається db-0 (на відміну від випадкових хешів Deployment).</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Навіщо StatefulSet потрібен headless Service (<code>clusterIP: None</code>)?</p>
+      <label data-correct><input type="radio" name="q11_3"> Щоб кожен Pod мав власне стабільне DNS-ім'я, а не спільний віртуальний IP</label>
+      <label><input type="radio" name="q11_3"> Щоб заощадити пам'ять</label>
+      <label><input type="radio" name="q11_3"> Headless Service не потрібен</label>
+      <div class="explain">Звичайний Service дає один IP на всіх. Headless дає індивідуальне DNS кожному Pod (db-0.db...).</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Чому в проді БД часто тримають ПОЗА Kubernetes?</p>
+      <label data-correct><input type="radio" name="q11_4"> Бекапи, реплікація, failover, апгрейди БД складні — керована зовнішня БД знімає цей ризик</label>
+      <label><input type="radio" name="q11_4"> Kubernetes фізично не вміє запускати БД</label>
+      <label><input type="radio" name="q11_4"> Це заборонено ліцензією</label>
+      <div class="explain">БД у k8s можлива, але операційно важка. Частий вибір: застосунок у k8s, БД — зовнішня керована (RDS/Cloud SQL).</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 12 ───────────────────────── -->
+<section class="topic" id="t12">
+  <h2 class="tt">12. PersistentVolume і PVC — сховище, що переживає Pod</h2>
+  <span class="tag">storage · pv · pvc</span>
+
+  <p>Файли всередині контейнера зникають разом із Pod. Для БД це катастрофа. Щоб дані жили окремо від Pod'а,
+  Kubernetes розділяє <b>саме сховище</b> (PersistentVolume) і <b>запит на сховище</b> (PersistentVolumeClaim).</p>
+
+  <div class="terms">
+    <span class="term"><b>PersistentVolume (PV)</b> — шматок сховища в кластері (диск), наданий
+      адміністратором або створений автоматично. Це <i>ресурс кластера</i> з власним життєвим циклом,
+      <b>незалежним від Pod</b>: Pod зник — дані на PV лишилися.</span>
+    <span class="term"><b>PersistentVolumeClaim (PVC)</b> — <i>запит</i> на сховище від користувача:
+      «мені треба 1Gi з таким-то режимом доступу». Pod споживає сховище через PVC, як Pod споживає CPU/RAM вузла.</span>
+    <span class="term"><b>Різниця PV vs PVC</b>: PV — це <i>саме сховище</i> (що є); PVC — це <i>заявка</i>
+      на нього (що просять). Kubernetes зв'язує заявку з придатним сховищем (binding), один-до-одного.</span>
+    <span class="term"><b>StorageClass</b> — «тип» сховища (швидкий SSD, звичайний HDD тощо). Дозволяє
+      <i>динамічне провізіонування</i>: під новий PVC сховище створюється автоматично, без ручного PV.</span>
+    <span class="term"><b>Access mode (режим доступу)</b> — як том монтується:
+      <code>ReadWriteOnce</code> (RWO — читання-запис одним вузлом, найчастіший для БД),
+      <code>ReadOnlyMany</code> (ROX — лише читання багатьма), <code>ReadWriteMany</code> (RWX — запис багатьма).</span>
+    <span class="term"><b>Reclaim policy (політика очищення)</b> — що стається з PV після видалення PVC:
+      <code>Retain</code> (зберегти дані, прибрати вручну — дефолт для статичних PV) чи <code>Delete</code>
+      (видалити автоматично — дефолт для динамічних).</span>
+  </div>
+
+  <h3>Статичне vs динамічне провізіонування</h3>
+  <ul>
+    <li><b>Статичне:</b> адміністратор заздалегідь створює PV, PVC до нього «прив'язується». Рідше.</li>
+    <li><b>Динамічне:</b> PVC посилається на StorageClass — і PV створюється автоматично під нього. Так
+      працює більшість кластерів і сам Minikube (у ньому є дефолтний StorageClass).</li>
+  </ul>
+
+  <h3>Приклад: PVC + Pod, що його монтує</h3>
+  <pre><code><span class="cmt"># заявка на 1Gi сховища (під неї PV створиться динамічно):</span>
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data-pvc
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+  <span class="cmt"># storageClassName можна не вказувати — візьметься дефолтний (у Minikube є)</span>
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: app
+spec:
+  containers:
+    - name: app
+      image: postgres:16
+      volumeMounts:
+        - name: data
+          mountPath: /var/lib/postgresql/data   <span class="cmt"># куди в контейнері</span>
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: data-pvc        <span class="cmt"># підключаємо заявку</span></code></pre>
+
+  <h3>Як це пов'язано зі StatefulSet (тема 11)</h3>
+  <p>У StatefulSet ти НЕ пишеш PVC вручну — там є <code>volumeClaimTemplates</code>, і Kubernetes сам
+  створює по PVC (а отже й PV) на кожен Pod. Тобто тема 11 — це «автоматичний» PVC, а ця тема — як воно
+  влаштоване «вручну».</p>
+
+  <pre><code><span class="cmt"># перевірка в Minikube:</span>
+kubectl get pvc              <span class="cmt"># статус Bound = заявка знайшла сховище</span>
+kubectl get pv               <span class="cmt"># фактичні томи (створені динамічно)</span>
+kubectl get storageclass     <span class="cmt"># дефолтний клас у Minikube (standard)</span></code></pre>
+
+  <div class="warnbox">Пастка: <code>ReadWriteOnce</code> означає «читання-запис з <b>одного вузла</b>».
+  Для БД це нормально (один Pod), але не намагайся так підключити той самий том до кількох Pod'ів на різних
+  вузлах — потрібен <code>ReadWriteMany</code>, який підтримують не всі сховища.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 12</h4>
+    <div class="q">
+      <p class="qt">1. У чому різниця між PV і PVC?</p>
+      <label data-correct><input type="radio" name="q12b_1"> PV — саме сховище (що є); PVC — запит на сховище (що просять)</label>
+      <label><input type="radio" name="q12b_1"> Це одне й те саме</label>
+      <label><input type="radio" name="q12b_1"> PV — запит, PVC — сховище</label>
+      <div class="explain">PV = ресурс-диск у кластері; PVC = заявка Pod'а на нього. Kubernetes зв'язує їх один-до-одного.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Що дає динамічне провізіонування через StorageClass?</p>
+      <label data-correct><input type="radio" name="q12b_2"> PV створюється автоматично під новий PVC — не треба готувати диск вручну</label>
+      <label><input type="radio" name="q12b_2"> Шифрує дані</label>
+      <label><input type="radio" name="q12b_2"> Прискорює Pod</label>
+      <div class="explain">PVC посилається на StorageClass, і сховище створюється на льоту. Так працює й Minikube.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Що означає access mode <code>ReadWriteOnce</code>?</p>
+      <label data-correct><input type="radio" name="q12b_3"> Читання-запис з ОДНОГО вузла (типово для БД)</label>
+      <label><input type="radio" name="q12b_3"> Запис з будь-якої кількості вузлів</label>
+      <label><input type="radio" name="q12b_3"> Лише читання</label>
+      <div class="explain">RWO — один вузол. Для запису з багатьох вузлів потрібен RWX, який є не в усіх сховищ.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Pod видалили. Що з даними на PV при reclaim policy <code>Retain</code>?</p>
+      <label data-correct><input type="radio" name="q12b_4"> Дані зберігаються; PV треба прибирати вручну</label>
+      <label><input type="radio" name="q12b_4"> Дані одразу стираються</label>
+      <label><input type="radio" name="q12b_4"> Pod неможливо видалити</label>
+      <div class="explain">Саме тому PV має життєвий цикл, НЕзалежний від Pod — у цьому й сенс «постійного» сховища.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 13 ───────────────────────── -->
+<section class="topic" id="t13">
+  <h2 class="tt">13. Health checks: liveness / readiness / startup probes</h2>
+  <span class="tag">probes · надійність</span>
+
+  <p>Kubernetes сам не знає, чи твій застосунок усередині контейнера <i>справді</i> працює й чи готовий
+  приймати трафік. Процес може «висіти», відповідати 500, ще вантажити кеш. Щоб Kubernetes це розумів, йому
+  дають <b>проби (probes)</b> — три різні, з трьома різними реакціями.</p>
+
+  <div class="terms">
+    <span class="term"><b>Liveness probe (проба живучості)</b> — перевіряє, чи контейнер ще «живий». Якщо
+      <b>фейл → Kubernetes перезапускає контейнер</b>. Для ситуацій «процес завис, треба рестарт».</span>
+    <span class="term"><b>Readiness probe (проба готовності)</b> — перевіряє, чи контейнер готовий
+      <i>приймати трафік</i>. Якщо <b>фейл → Pod прибирають з endpoints Service</b> (трафік не йде), але
+      <i>НЕ</i> перезапускають. Для «ще вантажусь / тимчасово не можу обробляти».</span>
+    <span class="term"><b>Startup probe (проба запуску)</b> — для повільних застосунків: доки вона не
+      пройшла, liveness/readiness <i>не запускаються</i>. Захищає повільний старт від передчасного рестарту
+      liveness-пробою.</span>
+    <span class="term"><b>Механізми проб</b>: <code>httpGet</code> (HTTP 200–399 = успіх),
+      <code>tcpSocket</code> (чи відкривається порт), <code>exec</code> (команда з кодом 0 = успіх),
+      <code>grpc</code> (gRPC health check).</span>
+    <span class="term"><b>Ключові поля</b>: <code>initialDelaySeconds</code> (зачекати перед першою пробою),
+      <code>periodSeconds</code> (як часто), <code>failureThreshold</code> (скільки фейлів поспіль до дії),
+      <code>timeoutSeconds</code> (таймаут проби).</span>
+  </div>
+
+  <h3>Різниця одним реченням</h3>
+  <ul>
+    <li><b>Liveness фейл</b> → «перезапусти мене».</li>
+    <li><b>Readiness фейл</b> → «не шли мені трафік (поки що)».</li>
+    <li><b>Startup фейл</b> → «я ще стартую, не чіпай liveness/readiness».</li>
+  </ul>
+
+  <h3>Приклад: усі три проби в одному контейнері</h3>
+  <pre><code>spec:
+  containers:
+    - name: app
+      image: myapp:v1
+      ports: [{ containerPort: 8080 }]
+
+      <span class="cmt"># стартова: даємо до 300с на повільний старт (30 * 10с)</span>
+      startupProbe:
+        httpGet: { path: /healthz, port: 8080 }
+        failureThreshold: 30
+        periodSeconds: 10
+
+      <span class="cmt"># живучість: якщо /healthz впав -> рестарт контейнера</span>
+      livenessProbe:
+        httpGet: { path: /healthz, port: 8080 }
+        periodSeconds: 10
+        failureThreshold: 3
+
+      <span class="cmt"># готовність: поки /ready не ок -> Pod поза трафіком Service</span>
+      readinessProbe:
+        httpGet: { path: /ready, port: 8080 }
+        initialDelaySeconds: 5
+        periodSeconds: 5</code></pre>
+
+  <h3>Чому без проб ламається rolling update і БД-залежність</h3>
+  <ul>
+    <li><b>Rolling update</b> (тема 6): без readiness Kubernetes вважає Pod готовим одразу й шле трафік,
+      поки застосунок ще вантажиться — користувач ловить помилки. З readiness старий Pod прибирається лише
+      коли новий <i>справді</i> готовий.</li>
+    <li><b>Залежність від БД</b>: якщо застосунок стартує раніше за БД, readiness-проба (що перевіряє
+      з'єднання з БД) тримає Pod поза трафіком, доки БД не підніметься. Без неї — 500-ки на старті.</li>
+    <li><b>Повільний старт</b>: без startup-проби liveness може вбити застосунок, який просто довго
+      прогрівається, — і він рестартитиме вічно.</li>
+  </ul>
+
+  <pre><code><span class="cmt"># перевірка: READY 0/1 = проби ще не пройшли; RESTARTS росте = liveness рестартить</span>
+kubectl get pods
+kubectl describe pod &lt;ім'я&gt;     <span class="cmt"># у подіях видно, яка проба фейлить і чому</span></code></pre>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 13</h4>
+    <div class="q">
+      <p class="qt">1. Що робить Kubernetes, коли ФЕЙЛить liveness probe?</p>
+      <label data-correct><input type="radio" name="q13b_1"> Перезапускає контейнер</label>
+      <label><input type="radio" name="q13b_1"> Прибирає Pod з трафіку, але не рестартить</label>
+      <label><input type="radio" name="q13b_1"> Нічого</label>
+      <div class="explain">Liveness = «живий чи завис». Фейл → рестарт контейнера.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Що робить Kubernetes, коли ФЕЙЛить readiness probe?</p>
+      <label data-correct><input type="radio" name="q13b_2"> Прибирає Pod з endpoints Service (трафік не йде), але НЕ перезапускає</label>
+      <label><input type="radio" name="q13b_2"> Перезапускає контейнер</label>
+      <label><input type="radio" name="q13b_2"> Видаляє Pod назавжди</label>
+      <div class="explain">Readiness = «готовий до трафіку». Фейл → тимчасово поза балансуванням, без рестарту.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Застосунок довго прогрівається й liveness його вбиває на старті. Рішення?</p>
+      <label data-correct><input type="radio" name="q13b_3"> Додати startup probe — вона відкладе liveness/readiness до завершення старту</label>
+      <label><input type="radio" name="q13b_3"> Прибрати всі проби</label>
+      <label><input type="radio" name="q13b_3"> Збільшити кількість реплік</label>
+      <div class="explain">Startup probe захищає повільний старт: доки не пройде, liveness не діє — немає передчасного рестарту.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Чому readiness probe важлива для rolling update?</p>
+      <label data-correct><input type="radio" name="q13b_4"> Старий Pod прибирається лише коли новий СПРАВДІ готовий — без помилок у користувача</label>
+      <label><input type="radio" name="q13b_4"> Вона прискорює завантаження образу</label>
+      <label><input type="radio" name="q13b_4"> Без неї apply не запуститься</label>
+      <div class="explain">Без readiness Kubernetes шле трафік на ще-не-готовий Pod під час оновлення → 500-ки.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 14 ───────────────────────── -->
+<section class="topic" id="t14">
+  <h2 class="tt">14. Підключення застосунку до БД (Service-DNS, connection string, міграції)</h2>
+  <span class="tag">мережа · БД · міграції</span>
+
+  <p>Застосунок і БД живуть у різних Pod'ах. Як застосунок знаходить БД? Не за IP (він змінюється —
+  тема 4), а за <b>стабільним DNS-іменем Service</b>. А структуру таблиць створюють <b>міграціями</b>.</p>
+
+  <div class="terms">
+    <span class="term"><b>Service-DNS</b> — кожен Service отримує стале DNS-ім'я в кластері:
+      <code>&lt;service&gt;.&lt;namespace&gt;.svc.cluster.local</code>. У своєму namespace досить короткого
+      <code>&lt;service&gt;</code>. Застосунок звертається до БД саме так, а не за IP Pod'а.</span>
+    <span class="term"><b>Connection string (рядок підключення)</b> — адреса БД для застосунку, напр.
+      <code>postgres://user:pass@db:5432/app</code>. Хост тут — ім'я Service (<code>db</code>), а не IP.</span>
+    <span class="term"><b>Міграція схеми (schema migration)</b> — керована зміна структури БД (створити
+      таблицю, додати колонку). Запускають інструментом (Flyway, Liquibase, Alembic, Prisma migrate),
+      а не руками, щоб зміни були відтворювані й версіоновані.</span>
+    <span class="term"><b>Init container / Job для міграцій</b> — міграції зазвичай ганяють <i>перед</i>
+      стартом застосунку: або <code>initContainer</code> у Pod (виконається до основного контейнера), або
+      окремим <code>Job</code> у пайплайні деплою.</span>
+  </div>
+
+  <h3>Як застосунок адресує БД</h3>
+  <pre><code><span class="cmt"># БД відкрита Service'ом з ім'ям "db" у namespace "app-dev".</span>
+<span class="cmt"># Застосунок у ТОМУ Ж namespace підключається просто за іменем "db":</span>
+postgres://appuser:$(PASS)@db:5432/appdb
+
+<span class="cmt"># З ІНШОГО namespace — повне DNS-ім'я:</span>
+postgres://appuser:$(PASS)@db.app-dev.svc.cluster.local:5432/appdb</code></pre>
+
+  <h3>Connection string через ConfigMap + Secret</h3>
+  <pre><code><span class="cmt"># частини з'єднання: несекретне -> ConfigMap, пароль -> Secret (теми 8, 9)</span>
+env:
+  - name: DB_HOST
+    valueFrom: { configMapKeyRef: { name: app-config, key: DB_HOST } }   <span class="cmt"># "db"</span>
+  - name: DB_PASSWORD
+    valueFrom: { secretKeyRef: { name: db-secret, key: password } }</code></pre>
+
+  <h3>Міграції через initContainer</h3>
+  <pre><code>spec:
+  template:
+    spec:
+      initContainers:               <span class="cmt"># виконається ДО основного контейнера</span>
+        - name: migrate
+          image: myapp-migrations:v1
+          command: ["flyway", "migrate"]   <span class="cmt"># накотити схему на БД</span>
+          env:
+            - name: DB_HOST
+              value: "db"
+      containers:
+        - name: app
+          image: myapp:v1          <span class="cmt"># стартує лише коли міграції пройшли</span></code></pre>
+
+  <div class="warnbox">Порядок старту й залежність від БД — часта пастка. initContainer з міграцією
+  спрацює раніше за застосунок, але якщо сама БД ще не піднялась — міграція впаде. Тому: БД із
+  readiness-пробою (тема 13) + застосунок, що чекає/ретраїть з'єднання. Не покладайся на те, що «БД
+  якось уже буде готова».</div>
+
+  <div class="note">Зв'язок тем: <b>ім'я</b> БД-сервісу (тема 4/Service) + <b>несекретна частина</b> у
+  ConfigMap (тема 8) + <b>пароль</b> у Secret (тема 9) + <b>дані</b> на PV/StatefulSet (теми 11–12) +
+  <b>готовність</b> через probes (тема 13). Повне підключення застосунку до БД — це всі ці шматки разом.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 14</h4>
+    <div class="q">
+      <p class="qt">1. За чим застосунок має звертатися до БД у кластері?</p>
+      <label data-correct><input type="radio" name="q14b_1"> За DNS-іменем Service (напр. db), а не за IP Pod'а</label>
+      <label><input type="radio" name="q14b_1"> За IP-адресою Pod бази</label>
+      <label><input type="radio" name="q14b_1"> За іменем вузла</label>
+      <div class="explain">IP Pod'а змінюється при перезапуску. Service дає стабільне DNS-ім'я — його й використовують.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Як підключитися до Service <code>db</code> з ІНШОГО namespace?</p>
+      <label data-correct><input type="radio" name="q14b_2"> db.&lt;namespace&gt;.svc.cluster.local (повне FQDN)</label>
+      <label><input type="radio" name="q14b_2"> просто db</label>
+      <label><input type="radio" name="q14b_2"> за IP</label>
+      <div class="explain">У своєму namespace досить <code>db</code>; між namespace — повне DNS-ім'я.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Навіщо міграції схеми й де їх зазвичай запускають?</p>
+      <label data-correct><input type="radio" name="q14b_3"> Відтворювано змінювати структуру БД; запускають у initContainer або Job ПЕРЕД застосунком</label>
+      <label><input type="radio" name="q14b_3"> Це те саме, що бекап</label>
+      <label><input type="radio" name="q14b_3"> Структуру БД змінюють лише вручну в проді</label>
+      <div class="explain">Міграції (Flyway/Liquibase/Alembic) версіонують зміни схеми й ганяються до старту застосунку.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Застосунок стартує швидше за БД і падає з помилкою з'єднання. Що робити?</p>
+      <label data-correct><input type="radio" name="q14b_4"> readiness-проба на БД + застосунок, що ретраїть з'єднання — не покладатись, що БД «вже готова»</label>
+      <label><input type="radio" name="q14b_4"> Збільшити кількість реплік застосунку</label>
+      <label><input type="radio" name="q14b_4"> Прибрати всі проби</label>
+      <div class="explain">Порядок старту не гарантований; готовність БД перевіряють пробами, а застосунок має переживати тимчасову недоступність.</div>
     </div>
     <button onclick="checkQuiz(this)">Перевірити</button>
     <div class="score"></div>
