@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terraform з нуля — навчальний курс (укр.)</title>
+<style>
+  :root{
+    --bg:#0f1420; --panel:#161c2b; --panel2:#1d2535; --ink:#e7ecf5; --muted:#9aa7bd;
+    --accent:#7b61ff; --accent2:#36c08f; --warn:#ffb020; --code:#0b0f18; --line:#28344a;
+    --ok:#1f8a5b; --bad:#b03a3a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.65 -apple-system,"Segoe UI",Roboto,Ubuntu,"Helvetica Neue",Arial,sans-serif}
+  header{padding:38px 22px 26px;background:linear-gradient(180deg,#171428,#0f1420);
+    border-bottom:1px solid var(--line)}
+  .wrap{max-width:900px;margin:0 auto;padding:0 20px}
+  h1{margin:0 0 6px;font-size:30px;letter-spacing:.2px}
+  header p{color:var(--muted);margin:4px 0}
+  nav.toc{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:16px 20px;margin:26px auto}
+  nav.toc h2{font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:0 0 10px}
+  nav.toc ol{margin:0;padding-left:22px}
+  nav.toc a{color:var(--accent);text-decoration:none}
+  nav.toc a:hover{text-decoration:underline}
+  section.topic{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:26px 28px;margin:26px auto}
+  h2.tt{font-size:23px;margin:0 0 4px;color:#fff}
+  .tag{display:inline-block;font-size:12px;color:var(--accent2);border:1px solid var(--accent2);
+    border-radius:20px;padding:1px 10px;margin-bottom:14px}
+  h3{font-size:17px;margin:24px 0 8px;color:#cdd8ef;border-left:3px solid var(--accent);padding-left:10px}
+  p{margin:10px 0}
+  .terms{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:4px 2px;margin:12px 0}
+  .terms .term{display:block;padding:9px 16px;border-bottom:1px solid var(--line)}
+  .terms .term:last-child{border-bottom:none}
+  .terms b{color:var(--accent2)}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+    overflow:auto;margin:12px 0}
+  code{font-family:"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;font-size:14px}
+  pre code{color:#d6e2ff}
+  p code,li code,.term code{background:#0b0f18;border:1px solid var(--line);border-radius:5px;
+    padding:1px 6px;color:#b7a8ff}
+  .cmt{color:#6f7f9e}
+  .note{background:#13261e;border:1px solid #1f6b4a;border-radius:10px;padding:12px 16px;margin:14px 0}
+  .warnbox{background:#2a2413;border:1px solid #6b5a1f;border-radius:10px;padding:12px 16px;margin:14px 0}
+  ul{margin:10px 0;padding-left:22px}
+  li{margin:5px 0}
+  .quiz{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:22px 0}
+  .quiz h4{margin:0 0 4px;font-size:16px;color:var(--warn)}
+  .quiz .q{margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:10px;background:#141a28}
+  .quiz .q p.qt{margin:0 0 10px;font-weight:600}
+  .quiz label{display:block;padding:8px 12px;margin:5px 0;border:1px solid var(--line);border-radius:8px;
+    cursor:pointer;transition:.12s}
+  .quiz label:hover{border-color:var(--accent)}
+  .quiz label.correct{background:#12301f;border-color:var(--ok)}
+  .quiz label.wrong{background:#301414;border-color:var(--bad)}
+  .quiz input{margin-right:9px}
+  .quiz .explain{display:none;margin-top:10px;padding:10px 14px;border-left:3px solid var(--accent2);
+    background:#10271d;border-radius:6px;font-size:14px;color:#cfe8dd}
+  .quiz button{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:9px 18px;
+    font-size:14px;cursor:pointer;margin-top:8px}
+  .quiz button:hover{filter:brightness(1.1)}
+  .quiz .score{margin-top:12px;font-weight:600}
+  footer{color:var(--muted);text-align:center;padding:30px 20px;border-top:1px solid var(--line);font-size:14px}
+  footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Terraform з нуля</h1>
+    <p>Практичний курс українською. Джерело фактів — офіційна документація HashiCorp (developer.hashicorp.com/terraform).</p>
+    <p>Після кожної теми — опитувальник із перевіркою й поясненнями. Усе працює офлайн: подвійний клік по файлу.</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+<nav class="toc">
+  <h2>Зміст</h2>
+  <ol>
+    <li><a href="#t0">Що таке Terraform і Infrastructure as Code</a></li>
+    <li><a href="#t1">Встановлення й робочий цикл (write → plan → apply)</a></li>
+    <li><a href="#t2">Мова HCL: блоки, ресурси, провайдери</a></li>
+    <li><a href="#t3">State — стан інфраструктури</a></li>
+    <li><a href="#t4">Змінні, outputs і locals</a></li>
+    <li><a href="#t5">Data sources і залежності між ресурсами</a></li>
+    <li><a href="#t6">Модулі — переви­користання конфігурації</a></li>
+    <li><a href="#t7">Remote state і бекенди (командна робота)</a></li>
+    <li><a href="#t8"><b>Інтеграція Terraform + Kubernetes</b></a></li>
+    <li><a href="#t9">Ітерація: count, for_each, dynamic, for-вирази</a></li>
+    <li><a href="#t10">Функції, умови, precondition / postcondition / check</a></li>
+    <li><a href="#t11">lifecycle: create_before_destroy, prevent_destroy, ignore_changes</a></li>
+    <li><a href="#t12">Операції зі станом: import, moved, state mv/rm, -replace, drift</a></li>
+    <li><a href="#t13">Модулі як інженерія + кілька середовищ</a></li>
+    <li><a href="#t14"><b>Тестування Terraform (4 рівні)</b></a></li>
+    <li><a href="#t15">CI/CD, безпека й policy-as-code</a></li>
+    <li><a href="#lab"><b>Практика: піднімаємо застосунок у Kubernetes через Terraform</b></a></li>
+  </ol>
+</nav>
+
+<!-- ───────────────────────── TOPIC 0 ───────────────────────── -->
+<section class="topic" id="t0">
+  <h2 class="tt">0. Що таке Terraform і Infrastructure as Code</h2>
+  <span class="tag">основа</span>
+
+  <p>За офіційним визначенням, Terraform — це <b>інструмент «інфраструктура як код» (infrastructure as code),
+  який дозволяє будувати, змінювати й версіонувати хмарні та локальні ресурси безпечно й ефективно</b>.
+  Простими словами: замість того щоб клікати мишкою в консолі хмари («створи сервер, потім мережу, потім
+  базу»), ти <b>описуєш потрібну інфраструктуру у текстовому файлі</b>, а Terraform сам її створює й тримає
+  такою, як описано.</p>
+
+  <p>Головна ідея — така сама, як у Kubernetes: ти <b>декларуєш бажаний кінцевий стан</b>, а не послідовність
+  кроків. Офіційно: «конфігураційні файли Terraform є декларативними — вони описують кінцевий стан твоєї
+  інфраструктури». Ти кажеш <i>що має бути</i>, а Terraform сам обчислює, <i>що для цього створити, змінити
+  чи видалити</i>.</p>
+
+  <div class="terms">
+    <span class="term"><b>Infrastructure as Code (IaC, інфраструктура як код)</b> — підхід, коли
+      інфраструктуру (сервери, мережі, бази, кластери) описують у людиночитних файлах, які можна
+      версіонувати в git, переглядати, переви­користовувати й ділитися ними, замість ручного клікання.</span>
+    <span class="term"><b>Декларативний підхід</b> — ти описуєш <i>кінцевий стан</i> («хочу 1 сервер і 1 мережу»),
+      а не команди по кроках. Terraform сам вирішує порядок дій. Протилежність — імперативні скрипти.</span>
+    <span class="term"><b>Provider (провайдер)</b> — плагін-інтеграція, через яку Terraform спілкується з
+      конкретною платформою чи сервісом (AWS, Azure, GCP, Kubernetes, GitHub тощо). Без провайдера Terraform
+      не знає, як створювати ресурси в цій системі.</span>
+    <span class="term"><b>Resource (ресурс)</b> — одиниця інфраструктури, якою керує Terraform: віртуальна
+      машина, мережа, namespace у Kubernetes, запис DNS. Це головний будівельний блок конфігурації.</span>
+    <span class="term"><b>State (стан)</b> — файл, який Terraform веде як «джерело істини»: він пам'ятає,
+      які реальні ресурси відповідають твоєму опису. Завдяки йому Terraform знає, що саме треба змінити.</span>
+  </div>
+
+  <h3>Чому це важливо</h3>
+  <ul>
+    <li><b>Повторюваність</b> — той самий код підніме ідентичне середовище (dev, staging, prod) без «а в мене клікалось інакше».</li>
+    <li><b>Версіонування</b> — інфраструктура лежить у git поряд із кодом: видно історію змін, можна робити code review.</li>
+    <li><b>Безпечність змін</b> — Terraform спершу <i>показує план</i> (що зміниться), і лише після твого «так» застосовує.</li>
+    <li><b>Мультиплатформність</b> — один інструмент і для хмари, і для Kubernetes, і для SaaS — через різні провайдери.</li>
+  </ul>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 0</h4>
+    <div class="q">
+      <p class="qt">1. Що таке Terraform?</p>
+      <label><input type="radio" name="q0_1"> Мова програмування для бекенду</label>
+      <label data-correct><input type="radio" name="q0_1"> Інструмент «інфраструктура як код» для створення й керування ресурсами</label>
+      <label><input type="radio" name="q0_1"> Хмарний провайдер на кшталт AWS</label>
+      <div class="explain">Terraform — IaC-інструмент. AWS/Azure/Kubernetes — це платформи, до яких він підключається через провайдери.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Terraform-конфігурація декларативна. Що це означає?</p>
+      <label data-correct><input type="radio" name="q0_2"> Ти описуєш бажаний кінцевий стан, а Terraform сам обчислює, що створити/змінити/видалити</label>
+      <label><input type="radio" name="q0_2"> Ти по кроках пишеш команди створення ресурсів</label>
+      <label><input type="radio" name="q0_2"> Конфігурація виконується один раз і забувається</label>
+      <div class="explain">Декларативно = «ось який стан хочу». Terraform сам визначає порядок дій за залежностями.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Навіщо потрібен провайдер (provider)?</p>
+      <label><input type="radio" name="q0_3"> Це файл зі станом інфраструктури</label>
+      <label data-correct><input type="radio" name="q0_3"> Це плагін, через який Terraform спілкується з конкретною платформою (AWS, Kubernetes…)</label>
+      <label><input type="radio" name="q0_3"> Це змінна конфігурації</label>
+      <div class="explain">Провайдер «вчить» Terraform, як створювати ресурси в конкретній системі. Без нього — ніяк.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 1 ───────────────────────── -->
+<section class="topic" id="t1">
+  <h2 class="tt">1. Встановлення й робочий цикл (write → plan → apply)</h2>
+  <span class="tag">cli · workflow · локальний запуск</span>
+
+  <p>Основний робочий процес Terraform складається з трьох кроків (офіційно — «core workflow»):</p>
+
+  <div class="terms">
+    <span class="term"><b>Write (напиши)</b> — опиши потрібні ресурси в конфігураційних файлах (<code>.tf</code>).</span>
+    <span class="term"><b>Plan (сплануй)</b> — Terraform створює <i>план виконання</i>, де описує, яку інфраструктуру
+      він створить, оновить або видалить. Ти бачиш зміни <b>до</b> того, як вони стануться.</span>
+    <span class="term"><b>Apply (застосуй)</b> — після твого схвалення Terraform виконує операції в
+      правильному порядку залежностей.</span>
+  </div>
+
+  <h3>Встановлення локально</h3>
+  <pre><code><span class="cmt"># macOS (через Homebrew):</span>
+brew tap hashicorp/tap
+brew install hashicorp/tap/terraform
+
+<span class="cmt"># Linux (Ubuntu/Debian): додати репозиторій HashiCorp і поставити пакет</span>
+<span class="cmt"># (детальніше — на офіційній сторінці встановлення)</span>
+
+<span class="cmt"># Перевірити, що встановилось:</span>
+terraform -version          <span class="cmt"># покаже версію, напр. Terraform v1.x.x</span></code></pre>
+
+  <h3>Основні команди CLI (дослівно з документації)</h3>
+  <div class="terms">
+    <span class="term"><b><code>terraform init</code></b> — «підготувати робочу теку для інших команд».
+      Завантажує потрібні провайдери й створює файл блокування версій <code>.terraform.lock.hcl</code>.
+      Запускається <b>першою</b> в новому проєкті.</span>
+    <span class="term"><b><code>terraform validate</code></b> — «перевірити, чи конфігурація валідна»
+      (синтаксис і структура), ще до звернення до хмари.</span>
+    <span class="term"><b><code>terraform plan</code></b> — «показати зміни, яких вимагає поточна конфігурація»,
+      без їх застосування. Твій «попередній перегляд».</span>
+    <span class="term"><b><code>terraform apply</code></b> — «створити або оновити інфраструктуру».
+      Покаже план і спитає підтвердження (<code>yes</code>), тоді виконає.</span>
+    <span class="term"><b><code>terraform destroy</code></b> — «знищити раніше створену інфраструктуру».
+      Прибирає все, що Terraform створив.</span>
+    <span class="term"><b><code>terraform fmt</code></b> — «переформатувати конфігурацію у стандартний стиль»
+      (відступи, вирівнювання) за конвенціями HashiCorp.</span>
+    <span class="term"><b><code>terraform state</code></b> — «розширене керування станом»: переглянути, змінити
+      чи полагодити записи у файлі стану.</span>
+  </div>
+
+  <h3>Цикл на практиці</h3>
+  <pre><code><span class="cmt"># 1) Один раз у новій теці — ініціалізація (качає провайдери):</span>
+terraform init
+
+<span class="cmt"># 2) Перевірити синтаксис і подивитись план:</span>
+terraform validate
+terraform plan
+<span class="cmt"># у плані: + create (додати), ~ update (змінити), - destroy (видалити)</span>
+
+<span class="cmt"># 3) Застосувати (спитає підтвердження yes):</span>
+terraform apply
+
+<span class="cmt"># Коли все більше не потрібно — прибрати:</span>
+terraform destroy</code></pre>
+
+  <div class="note">Символи в плані треба читати так: <code>+</code> — ресурс буде створено, <code>~</code> —
+  змінено на місці, <code>-</code> — видалено, <code>-/+</code> — видалено й створено заново (replace).
+  Завжди читай план перед <code>apply</code> — це головний запобіжник від випадкового знищення.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 1</h4>
+    <div class="q">
+      <p class="qt">1. Яка команда запускається першою в новому проєкті й завантажує провайдери?</p>
+      <label data-correct><input type="radio" name="q1_1"> terraform init</label>
+      <label><input type="radio" name="q1_1"> terraform apply</label>
+      <label><input type="radio" name="q1_1"> terraform destroy</label>
+      <div class="explain"><code>init</code> готує робочу теку: качає провайдери, створює lock-файл версій.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Що робить terraform plan?</p>
+      <label><input type="radio" name="q1_2"> Одразу створює інфраструктуру</label>
+      <label data-correct><input type="radio" name="q1_2"> Показує, що буде створено/змінено/видалено — без застосування</label>
+      <label><input type="radio" name="q1_2"> Видаляє стан</label>
+      <div class="explain">plan — це «попередній перегляд» змін. Нічого не застосовує, лише показує.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. У плані перед ресурсом стоїть <code>-/+</code>. Що це означає?</p>
+      <label><input type="radio" name="q1_3"> Ресурс лише оновиться на місці</label>
+      <label data-correct><input type="radio" name="q1_3"> Ресурс буде видалено й створено заново (replace)</label>
+      <label><input type="radio" name="q1_3"> Нічого не зміниться</label>
+      <div class="explain"><code>+</code> створити, <code>~</code> змінити, <code>-</code> видалити, <code>-/+</code> перестворити.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Яка команда прибере всю створену Terraform інфраструктуру?</p>
+      <label><input type="radio" name="q1_4"> terraform fmt</label>
+      <label data-correct><input type="radio" name="q1_4"> terraform destroy</label>
+      <label><input type="radio" name="q1_4"> terraform validate</label>
+      <div class="explain"><code>destroy</code> знищує все, що Terraform створив, за станом.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 2 ───────────────────────── -->
+<section class="topic" id="t2">
+  <h2 class="tt">2. Мова HCL: блоки, ресурси, провайдери</h2>
+  <span class="tag">hcl · синтаксис</span>
+
+  <p>Terraform пишуть мовою <b>HCL</b> (HashiCorp Configuration Language). Офіційно мова складається з
+  трьох базових елементів: <b>блоки</b>, <b>аргументи</b> й <b>вирази</b>.</p>
+
+  <div class="terms">
+    <span class="term"><b>HCL</b> — мова конфігурації HashiCorp. Людиночитна, декларативна; файли мають
+      розширення <code>.tf</code>.</span>
+    <span class="term"><b>Block (блок)</b> — контейнер, що описує об'єкт інфраструктури. Має <i>тип</i>,
+      необов'язкові <i>мітки (labels)</i> й тіло з аргументами: <code>type "label" { ... }</code>.</span>
+    <span class="term"><b>Argument (аргумент)</b> — пара «ім'я = значення» всередині блоку
+      (напр. <code>cidr_block = "10.0.0.0/16"</code>).</span>
+    <span class="term"><b>Expression (вираз)</b> — значення: літерал (рядок, число) або комбінація інших
+      значень і посилань (напр. <code>var.region</code>, <code>"${var.env}-web"</code>).</span>
+    <span class="term"><b>Resource block (ресурсний блок)</b> — головний блок Terraform. Синтаксис:
+      <code>resource "&lt;ТИП&gt;" "&lt;ІМ'Я&gt;" { ... }</code>. Тип задає провайдер (напр. <code>aws_vpc</code>),
+      ім'я — твоє локальне посилання на цей ресурс.</span>
+    <span class="term"><b>Configuration (конфігурація)</b> — повний набір <code>.tf</code>-файлів у теці.
+      Порядок блоків і файлів НЕ важливий: Terraform сам будує порядок за залежностями між ресурсами.</span>
+  </div>
+
+  <h3>Анатомія ресурсного блоку</h3>
+  <pre><code><span class="cmt"># resource  ТИП-РЕСУРСУ  ЛОКАЛЬНЕ-ІМ'Я</span>
+resource "aws_vpc" "main" {
+  cidr_block = "10.0.0.0/16"     <span class="cmt"># аргумент: ім'я = значення</span>
+}
+<span class="cmt"># "aws_vpc" — тип (його знає провайдер aws)</span>
+<span class="cmt"># "main"    — ім'я, за яким ти посилаєшся: aws_vpc.main.id</span></code></pre>
+
+  <h3>Провайдер і його версія</h3>
+  <p>Щоб Terraform знав, звідки брати тип <code>aws_vpc</code>, оголошують провайдер і <b>фіксують його
+  версію</b> у блоці <code>terraform { required_providers { ... } }</code>. Фіксація версії вберігає від
+  несподіваної зміни поведінки при наступному <code>init</code>.</p>
+
+  <pre><code>terraform {
+  required_providers {
+    aws = {                          <span class="cmt"># локальне ім'я провайдера</span>
+      source  = "hashicorp/aws"      <span class="cmt"># звідки качати: namespace/type</span>
+      version = "~> 5.0"             <span class="cmt"># обмеження версії (див. нижче)</span>
+    }
+  }
+}
+
+provider "aws" {                     <span class="cmt"># налаштування самого провайдера</span>
+  region = "eu-central-1"
+}</code></pre>
+
+  <div class="terms">
+    <span class="term"><b><code>required_providers</code></b> — блок усередині <code>terraform {}</code>, де
+      перелічені потрібні провайдери з джерелом (<code>source</code>) і версією (<code>version</code>).</span>
+    <span class="term"><b><code>source = "hashicorp/aws"</code></b> — глобальна адреса провайдера у форматі
+      <code>namespace/type</code>. Звідси <code>init</code> його завантажить.</span>
+    <span class="term"><b>Оператор <code>~&gt;</code></b> — «дозволено лише patch-оновлення в межах цієї
+      minor-версії». Напр. <code>~&gt; 5.0</code> пустить 5.0.x, але не 5.1. Захищає від ламких змін.</span>
+    <span class="term"><b><code>.terraform.lock.hcl</code></b> — файл, який <code>init</code> створює й
+      закріплює <i>точні</i> версії провайдерів. Його комітять у git, щоб усі колеги мали ті самі версії.</span>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 2</h4>
+    <div class="q">
+      <p class="qt">1. Який правильний синтаксис ресурсного блоку?</p>
+      <label data-correct><input type="radio" name="q2_1"> resource "&lt;тип&gt;" "&lt;ім'я&gt;" { ... }</label>
+      <label><input type="radio" name="q2_1"> resource = &lt;тип&gt;:&lt;ім'я&gt;</label>
+      <label><input type="radio" name="q2_1"> new resource(&lt;тип&gt;)</label>
+      <div class="explain">Тип задає провайдер (<code>aws_vpc</code>), ім'я — твоє локальне посилання (<code>aws_vpc.main</code>).</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Чи важливий порядок блоків у файлах?</p>
+      <label data-correct><input type="radio" name="q2_2"> Ні — Terraform будує порядок сам за залежностями між ресурсами</label>
+      <label><input type="radio" name="q2_2"> Так, ресурси створюються строго згори вниз</label>
+      <label><input type="radio" name="q2_2"> Так, але лише в межах одного файлу</label>
+      <div class="explain">Terraform дивиться на явні/неявні залежності, а не на порядок написання.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Навіщо фіксувати версію провайдера (<code>version = "~> 5.0"</code>)?</p>
+      <label data-correct><input type="radio" name="q2_3"> Щоб наступний init не підтягнув несумісну версію й не зламав конфігурацію</label>
+      <label><input type="radio" name="q2_3"> Це суто косметична вимога</label>
+      <label><input type="radio" name="q2_3"> Щоб пришвидшити apply</label>
+      <div class="explain">Без фіксації init може взяти новішу версію з ламкими змінами. <code>~></code> пускає лише patch у межах minor.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Що таке <code>.terraform.lock.hcl</code> і що з ним робити?</p>
+      <label data-correct><input type="radio" name="q2_4"> Файл з точними версіями провайдерів; його комітять у git для однакових версій у команді</label>
+      <label><input type="radio" name="q2_4"> Тимчасовий файл, який треба видаляти</label>
+      <label><input type="radio" name="q2_4"> Файл зі станом інфраструктури</label>
+      <div class="explain">lock-файл закріплює точні версії; у git — щоб у всіх було однаково. Стан — це інший файл (tfstate).</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 3 ───────────────────────── -->
+<section class="topic" id="t3">
+  <h2 class="tt">3. State — стан інфраструктури</h2>
+  <span class="tag">state · ⚠ безпека</span>
+
+  <p>Це найважливіша для розуміння тема. Terraform мусить десь пам'ятати, <b>які реальні ресурси
+  відповідають твоєму коду</b>. Для цього є <b>state (стан)</b>. Офіційно: «головне призначення стану —
+  зберігати зв'язки між об'єктами у віддаленій системі й екземплярами ресурсів, оголошеними в конфігурації».</p>
+
+  <div class="terms">
+    <span class="term"><b>State (стан)</b> — система відстеження зв'язку між кодом і реальними ресурсами.
+      Без нього Terraform не знав би, що в хмарі вже створено, а що — ні.</span>
+    <span class="term"><b><code>terraform.tfstate</code></b> — файл стану (JSON). За замовчуванням
+      зберігається <i>локально</i>; поряд створюється резервна копія <code>terraform.tfstate.backup</code>.</span>
+    <span class="term"><b>Mapping (відповідність)</b> — головна функція стану: запис, який реальний ресурс
+      відповідає якому блоку в коді. Так Terraform розуміє, що саме змінювати.</span>
+    <span class="term"><b>Metadata (метадані)</b> — додаткова інформація про інфраструктуру, яку тримає стан
+      (напр. залежності), щоб коректно планувати зміни.</span>
+  </div>
+
+  <h3>Навіщо стан (три офіційні причини)</h3>
+  <ul>
+    <li><b>Відповідність ресурсів</b> — пам'ятає, який реальний об'єкт = який блок коду.</li>
+    <li><b>Метадані</b> — тримає службову інформацію про інфраструктуру.</li>
+    <li><b>Продуктивність</b> — для великих інфраструктур пришвидшує роботу (не опитує щоразу все).</li>
+  </ul>
+
+  <div class="warnbox"><b>Критично щодо безпеки (дослівно з документації):</b> «Уникайте зберігання стану в
+  системі контролю версій або іншому сховищі, що <u>не підтримує блокування стану (state locking) і
+  захищений доступ</u>, бо це може призвести до втрати даних або <b>розкриття секретів</b>, що зберігаються
+  у файлі стану». Простими словами: <b>файл стану часто містить чутливі дані у відкритому вигляді</b>
+  (паролі, токени, ключі), тому <b>ніколи не комітьте <code>terraform.tfstate</code> в git</b>.</div>
+
+  <div class="terms">
+    <span class="term"><b>State locking (блокування стану)</b> — механізм, що не дає двом людям одночасно
+      змінювати стан (інакше дані перетруться). Увімкнене в нормальних віддалених бекендах.</span>
+    <span class="term"><b>Remote state (віддалений стан)</b> — зберігання стану не локально, а у спільному
+      сховищі (HCP Terraform, S3 тощо). Офіційна рекомендація для команд (детально — тема 7).</span>
+  </div>
+
+  <h3>Подивитись стан</h3>
+  <pre><code>terraform state list          <span class="cmt"># перелік усіх ресурсів у стані</span>
+terraform state show aws_vpc.main   <span class="cmt"># деталі одного ресурсу</span>
+
+<span class="cmt"># .gitignore ОБОВ'ЯЗКОВО має містити:</span>
+<span class="cmt"># *.tfstate</span>
+<span class="cmt"># *.tfstate.backup</span>
+<span class="cmt"># .terraform/</span></code></pre>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 3</h4>
+    <div class="q">
+      <p class="qt">1. Яке головне призначення стану (state)?</p>
+      <label data-correct><input type="radio" name="q3_1"> Зберігати зв'язок між блоками коду й реальними створеними ресурсами</label>
+      <label><input type="radio" name="q3_1"> Зберігати пароль від хмари</label>
+      <label><input type="radio" name="q3_1"> Форматувати HCL-код</label>
+      <div class="explain">Стан — це карта «код ↔ реальні ресурси». Без неї Terraform не знає, що вже існує.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Чи можна комітити terraform.tfstate у git?</p>
+      <label data-correct><input type="radio" name="q3_2"> Ні — він може містити секрети у відкритому вигляді й не підтримує locking</label>
+      <label><input type="radio" name="q3_2"> Так, це рекомендований спосіб зберігання</label>
+      <label><input type="radio" name="q3_2"> Можна, якщо репозиторій приватний</label>
+      <div class="explain">Документація прямо застерігає: ризик розкриття секретів і втрати даних. Стан — у .gitignore.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Навіщо потрібне state locking?</p>
+      <label data-correct><input type="radio" name="q3_3"> Щоб двоє людей не змінювали стан одночасно й не перетерли дані</label>
+      <label><input type="radio" name="q3_3"> Щоб зашифрувати HCL-код</label>
+      <label><input type="radio" name="q3_3"> Щоб прискорити plan</label>
+      <div class="explain">Паралельний запис у стан = пошкодження. Locking серіалізує доступ.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 4 ───────────────────────── -->
+<section class="topic" id="t4">
+  <h2 class="tt">4. Змінні, outputs і locals</h2>
+  <span class="tag">variables · outputs · locals</span>
+
+  <p>Щоб конфігурація не була «захардкодженою», значення виносять у <b>вхідні змінні</b>, обчислені —
+  у <b>outputs</b>, а проміжні — у <b>locals</b>.</p>
+
+  <div class="terms">
+    <span class="term"><b>Input variable (вхідна змінна)</b> — блок <code>variable</code>: параметр, який
+      передають у конфігурацію ззовні. Звертаються до неї як <code>var.&lt;ім'я&gt;</code>.</span>
+    <span class="term"><b><code>type</code></b> — тип змінної: <code>string</code>, <code>number</code>,
+      <code>bool</code>, <code>list</code>, <code>map</code> тощо.</span>
+    <span class="term"><b><code>default</code></b> — значення за замовчуванням. Якщо його немає й значення не
+      передали — Terraform запитає його інтерактивно.</span>
+    <span class="term"><b><code>sensitive = true</code></b> — ховає значення змінної у виводі CLI
+      (для паролів, токенів).</span>
+    <span class="term"><b>Output value (вихідне значення)</b> — блок <code>output</code>: експортує
+      обчислене значення (напр. IP створеного сервера), щоб показати його або передати в інший модуль.</span>
+    <span class="term"><b>Local value (локальне значення)</b> — блок <code>locals</code>: проміжне
+      обчислене значення всередині модуля. Звертаються як <code>local.&lt;ім'я&gt;</code>.</span>
+  </div>
+
+  <h3>Приклад</h3>
+  <pre><code><span class="cmt"># variables.tf</span>
+variable "environment" {
+  type        = string
+  description = "Назва середовища: dev / staging / prod"
+  default     = "dev"
+}
+
+variable "db_password" {
+  type      = string
+  sensitive = true          <span class="cmt"># не світитиметься в плані/виводі</span>
+}
+
+<span class="cmt"># locals — проміжне обчислене значення:</span>
+locals {
+  name_prefix = "${var.environment}-web"   <span class="cmt"># напр. dev-web</span>
+}
+
+<span class="cmt"># outputs.tf — що показати після apply:</span>
+output "prefix" {
+  value       = local.name_prefix
+  description = "Префікс імен ресурсів"
+}</code></pre>
+
+  <h3>Як передати значення змінних (за пріоритетом, від вищого до нижчого)</h3>
+  <ol>
+    <li><code>-var</code> / <code>-var-file</code> у командному рядку;</li>
+    <li>файли <code>*.auto.tfvars</code>;</li>
+    <li><code>terraform.tfvars</code>;</li>
+    <li>змінні оточення з префіксом <code>TF_VAR_</code>;</li>
+    <li><code>default</code> у блоці <code>variable</code>.</li>
+  </ol>
+  <pre><code><span class="cmt"># спосіб 1: прапорець у командному рядку</span>
+terraform apply -var="environment=prod"
+
+<span class="cmt"># спосіб 2: файл terraform.tfvars (підхоплюється автоматично)</span>
+<span class="cmt"># environment = "prod"</span>
+
+<span class="cmt"># спосіб 3: змінна оточення</span>
+export TF_VAR_environment=prod
+terraform apply</code></pre>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 4</h4>
+    <div class="q">
+      <p class="qt">1. Як звернутися до вхідної змінної <code>environment</code> у конфігурації?</p>
+      <label data-correct><input type="radio" name="q4_1"> var.environment</label>
+      <label><input type="radio" name="q4_1"> local.environment</label>
+      <label><input type="radio" name="q4_1"> output.environment</label>
+      <div class="explain">Вхідні змінні — через <code>var.</code>; locals — через <code>local.</code>.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Для чого <code>sensitive = true</code> у змінній?</p>
+      <label data-correct><input type="radio" name="q4_2"> Щоб значення не відображалось у виводі CLI (паролі, токени)</label>
+      <label><input type="radio" name="q4_2"> Щоб змінна стала обов'язковою</label>
+      <label><input type="radio" name="q4_2"> Щоб зашифрувати стан</label>
+      <div class="explain"><code>sensitive</code> ховає значення у виводі plan/apply. Але у стані воно все одно є — тому стан захищають окремо.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Що робить блок <code>output</code>?</p>
+      <label data-correct><input type="radio" name="q4_3"> Експортує обчислене значення (напр. IP ресурсу) назовні / в інший модуль</label>
+      <label><input type="radio" name="q4_3"> Приймає значення ззовні</label>
+      <label><input type="radio" name="q4_3"> Видаляє ресурс</label>
+      <div class="explain">output — «назовні»: показати після apply або передати батьківському модулю. variable — «всередину».</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Який спосіб задати змінну має НАЙВИЩИЙ пріоритет?</p>
+      <label data-correct><input type="radio" name="q4_4"> Прапорець -var у командному рядку</label>
+      <label><input type="radio" name="q4_4"> default у блоці variable</label>
+      <label><input type="radio" name="q4_4"> Змінна оточення TF_VAR_</label>
+      <div class="explain">Порядок: -var → *.auto.tfvars → terraform.tfvars → TF_VAR_ → default. CLI перебиває все.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 5 ───────────────────────── -->
+<section class="topic" id="t5">
+  <h2 class="tt">5. Data sources і залежності між ресурсами</h2>
+  <span class="tag">data · залежності</span>
+
+  <p>Іноді треба не <i>створити</i> ресурс, а <i>дізнатися про вже наявний</i> (напр. знайти існуючу
+  мережу чи останній образ ОС). Для цього є <b>data source</b>. А порядок створення ресурсів Terraform
+  визначає сам — за залежностями.</p>
+
+  <div class="terms">
+    <span class="term"><b>Data source (джерело даних)</b> — блок <code>data</code>: <i>читає</i> інформацію про
+      вже наявну інфраструктуру, нічого не створюючи. Синтаксис: <code>data "&lt;тип&gt;" "&lt;ім'я&gt;" { ... }</code>,
+      звернення — <code>data.&lt;тип&gt;.&lt;ім'я&gt;.&lt;поле&gt;</code>.</span>
+    <span class="term"><b>Implicit dependency (неявна залежність)</b> — виникає автоматично, коли один ресурс
+      посилається на атрибут іншого (напр. <code>subnet_id = aws_vpc.main.id</code>). Terraform сам
+      зрозуміє, що VPC треба створити <i>до</i> subnet.</span>
+    <span class="term"><b>Explicit dependency (явна залежність)</b> — <code>depends_on = [...]</code>:
+      коли залежність є, але вона не виражена через посилання на атрибут. Вживають рідко, лише коли неявної
+      не вистачає.</span>
+  </div>
+
+  <h3>Приклад: data source + неявна залежність</h3>
+  <pre><code><span class="cmt"># data: знайти вже наявну VPC за тегом (НЕ створюємо її):</span>
+data "aws_vpc" "existing" {
+  tags = { Name = "main-vpc" }
+}
+
+<span class="cmt"># resource посилається на data -> неявна залежність:</span>
+resource "aws_subnet" "app" {
+  vpc_id     = data.aws_vpc.existing.id   <span class="cmt"># Terraform спершу прочитає VPC</span>
+  cidr_block = "10.0.1.0/24"
+}</code></pre>
+
+  <div class="note">Різниця в одному слові: <code>resource</code> — «створи й керуй», <code>data</code> —
+  «прочитай те, що вже є». І ти майже ніколи не задаєш порядок вручну: достатньо посилатися на атрибути
+  (<code>a.id</code>), і Terraform сам вибудує граф залежностей.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 5</h4>
+    <div class="q">
+      <p class="qt">1. Чим <code>data</code> відрізняється від <code>resource</code>?</p>
+      <label data-correct><input type="radio" name="q5_1"> data читає вже наявну інфраструктуру, resource — створює й керує нею</label>
+      <label><input type="radio" name="q5_1"> Нічим, це синоніми</label>
+      <label><input type="radio" name="q5_1"> data видаляє ресурси</label>
+      <div class="explain">data — «подивитись те, що є». resource — «створити й тримати».</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Як зазвичай виникає залежність між ресурсами?</p>
+      <label data-correct><input type="radio" name="q5_2"> Неявно — коли один ресурс посилається на атрибут іншого (напр. aws_vpc.main.id)</label>
+      <label><input type="radio" name="q5_2"> Лише через порядок рядків у файлі</label>
+      <label><input type="radio" name="q5_2"> Її завжди треба писати вручну через depends_on</label>
+      <div class="explain">Посилання на атрибут створює неявну залежність; <code>depends_on</code> — лише коли посилання немає.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Коли потрібен <code>depends_on</code>?</p>
+      <label data-correct><input type="radio" name="q5_3"> Коли залежність є, але не виражена через посилання на атрибут</label>
+      <label><input type="radio" name="q5_3"> Завжди між будь-якими ресурсами</label>
+      <label><input type="radio" name="q5_3"> Ніколи, його прибрали з Terraform</label>
+      <div class="explain">Це запасний варіант для прихованих залежностей; у більшості випадків достатньо неявних.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 6 ───────────────────────── -->
+<section class="topic" id="t6">
+  <h2 class="tt">6. Модулі — переви­користання конфігурації</h2>
+  <span class="tag">modules · повторне використання</span>
+
+  <p>Коли ту саму групу ресурсів треба піднімати багато разів (однакова мережа для dev/staging/prod),
+  її загортають у <b>модуль</b>. Офіційно модуль — «набір ресурсів, якими Terraform керує разом».</p>
+
+  <div class="terms">
+    <span class="term"><b>Module (модуль)</b> — набір ресурсів, згрупований для повторного використання й
+      стандартизації. Дозволяє один раз описати й багато разів застосувати.</span>
+    <span class="term"><b>Root module (кореневий модуль)</b> — конфігураційні файли в корені робочої теки,
+      з якої ти запускаєш Terraform. Він і викликає дочірні модулі.</span>
+    <span class="term"><b>Child module (дочірній модуль)</b> — модуль, який викликають блоком
+      <code>module</code>. Його ресурси додаються у твою робочу область. Дочірній модуль може викликати
+      інші модулі.</span>
+    <span class="term"><b><code>source</code></b> — звідки взяти модуль: локальна тека (<code>./modules/network</code>),
+      Terraform Registry, git-репозиторій, S3 тощо.</span>
+    <span class="term"><b>Input variables модуля</b> — через них передають параметри в модуль (як аргументи
+      функції). <b>Outputs модуля</b> — значення, які модуль повертає назовні.</span>
+  </div>
+
+  <h3>Виклик модуля</h3>
+  <pre><code><span class="cmt"># кореневий модуль викликає дочірній:</span>
+module "network" {
+  source      = "./modules/network"   <span class="cmt"># звідки взяти модуль</span>
+  environment = var.environment        <span class="cmt"># input-змінна модуля</span>
+  cidr        = "10.0.0.0/16"
+}
+
+<span class="cmt"># використати output модуля далі:</span>
+resource "aws_subnet" "app" {
+  vpc_id = module.network.vpc_id       <span class="cmt"># module.<ім'я>.<output></span>
+}</code></pre>
+
+  <p>Модель простими словами: модуль — як <b>функція</b>. <code>source</code> — звідки її «імпортувати»,
+  input-змінні — аргументи, outputs — що вона повертає. Виклик того самого модуля з різними параметрами
+  дає передбачувано однакові середовища.</p>
+
+  <div class="note">Публічний <b>Terraform Registry</b> містить готові модулі від HashiCorp, партнерів і
+  спільноти — часто не треба писати з нуля. Але завжди фіксуй версію модуля (як і провайдера), щоб
+  оновлення не прилетіло несподівано.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 6</h4>
+    <div class="q">
+      <p class="qt">1. Що таке модуль у Terraform?</p>
+      <label data-correct><input type="radio" name="q6_1"> Набір ресурсів, згрупований для повторного використання</label>
+      <label><input type="radio" name="q6_1"> Файл стану</label>
+      <label><input type="radio" name="q6_1"> Команда CLI</label>
+      <div class="explain">Модуль — як функція: один раз описав групу ресурсів, багато разів викликаєш.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Що вказує аргумент <code>source</code> у блоці module?</p>
+      <label data-correct><input type="radio" name="q6_2"> Звідки взяти модуль (локальна тека, registry, git…)</label>
+      <label><input type="radio" name="q6_2"> Версію Terraform</label>
+      <label><input type="radio" name="q6_2"> Регіон хмари</label>
+      <div class="explain"><code>source</code> — «звідки імпортувати» модуль. Далі передають input-змінні.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Як використати значення, яке повертає модуль?</p>
+      <label data-correct><input type="radio" name="q6_3"> module.&lt;ім'я&gt;.&lt;output&gt; (напр. module.network.vpc_id)</label>
+      <label><input type="radio" name="q6_3"> var.&lt;ім'я&gt;</label>
+      <label><input type="radio" name="q6_3"> state.&lt;ім'я&gt;</label>
+      <div class="explain">Outputs модуля доступні як <code>module.ім'я.output</code> у батьківському модулі.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 7 ───────────────────────── -->
+<section class="topic" id="t7">
+  <h2 class="tt">7. Remote state і бекенди (командна робота)</h2>
+  <span class="tag">backend · команда</span>
+
+  <p>Локальний <code>terraform.tfstate</code> годиться лише для одної людини на одній машині. У команді
+  стан виносять у <b>спільне віддалене сховище</b> — це <b>backend</b>. Офіційна рекомендація: «зберігайте
+  стан у HCP Terraform або віддаленому бекенді для безпечного зберігання й співпраці».</p>
+
+  <div class="terms">
+    <span class="term"><b>Backend (бекенд)</b> — місце, де зберігається стан. За замовчуванням — локальний
+      (<code>terraform.tfstate</code> на диску). Віддалені: HCP Terraform, Amazon S3, Azure Blob, GCS тощо.</span>
+    <span class="term"><b>Remote state (віддалений стан)</b> — стан у спільному сховищі, доступний усій
+      команді. Так усі працюють з однією «правдою», а не кожен зі своєю копією.</span>
+    <span class="term"><b>State locking у бекенді</b> — нормальні віддалені бекенди автоматично блокують стан
+      на час <code>apply</code>, щоб двоє людей не змінювали його одночасно.</span>
+  </div>
+
+  <h3>Приклад: бекенд S3</h3>
+  <pre><code>terraform {
+  backend "s3" {
+    bucket = "my-tf-state"          <span class="cmt"># S3-бакет для стану</span>
+    key    = "prod/terraform.tfstate"
+    region = "eu-central-1"
+    <span class="cmt"># блокування забезпечує S3 (нативний lockfile) або DynamoDB-таблиця</span>
+  }
+}</code></pre>
+  <pre><code><span class="cmt"># після зміни/додавання backend треба переініціалізувати:</span>
+terraform init
+<span class="cmt"># Terraform запропонує перенести наявний локальний стан у віддалений</span></code></pre>
+
+  <div class="warnbox">Поки вчишся локально (наш курс, Minikube) — достатньо локального стану. Віддалений
+  бекенд стає обов'язковим, щойно над інфраструктурою працює більше однієї людини або запускається CI/CD.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 7</h4>
+    <div class="q">
+      <p class="qt">1. Що таке backend у Terraform?</p>
+      <label data-correct><input type="radio" name="q7_1"> Місце зберігання стану (локально або віддалено: S3, HCP Terraform…)</label>
+      <label><input type="radio" name="q7_1"> Серверна частина застосунку</label>
+      <label><input type="radio" name="q7_1"> Тип ресурсу</label>
+      <div class="explain">Backend визначає, де лежить стан. За замовчуванням локальний; для команди — віддалений.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Навіщо виносити стан у віддалений бекенд?</p>
+      <label data-correct><input type="radio" name="q7_2"> Спільний доступ команди + безпечне зберігання + блокування стану</label>
+      <label><input type="radio" name="q7_2"> Щоб конфігурація працювала швидше</label>
+      <label><input type="radio" name="q7_2"> Це єдиний спосіб запустити apply</label>
+      <div class="explain">Віддалений стан = одна правда для всіх, захищене зберігання й locking проти одночасних змін.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Що зробити після додавання блоку backend?</p>
+      <label data-correct><input type="radio" name="q7_3"> Запустити terraform init (перенесе стан у новий бекенд)</label>
+      <label><input type="radio" name="q7_3"> Нічого, застосується само</label>
+      <label><input type="radio" name="q7_3"> Видалити код і написати заново</label>
+      <div class="explain">Зміна бекенду вимагає <code>init</code>: Terraform запропонує мігрувати наявний стан.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 8 ───────────────────────── -->
+<section class="topic" id="t8">
+  <h2 class="tt">8. Інтеграція Terraform + Kubernetes</h2>
+  <span class="tag">kubernetes provider</span>
+
+  <p>Terraform керує не лише хмарою. Через <b>Kubernetes provider</b> ним можна декларативно створювати
+  об'єкти Kubernetes — namespace, Deployment, Service — так само, як ти робив би це через YAML і
+  <code>kubectl apply</code>, але з усіма перевагами Terraform: план змін, стан, змінні, модулі.</p>
+
+  <div class="terms">
+    <span class="term"><b>Kubernetes provider</b> — офіційний провайдер (<code>hashicorp/kubernetes</code>),
+      що дозволяє Terraform керувати ресурсами кластера Kubernetes.</span>
+    <span class="term"><b><code>config_path</code></b> — шлях до kubeconfig-файлу
+      (зазвичай <code>~/.kube/config</code>), через який провайдер дізнається, до якого кластера підключатися.</span>
+    <span class="term"><b><code>kubernetes_namespace</code></b> — ресурс Terraform, що відповідає об'єкту
+      Namespace у Kubernetes.</span>
+    <span class="term"><b><code>kubernetes_deployment</code></b> — ресурс, що відповідає Deployment
+      (репліки, шаблон Pod, контейнери).</span>
+    <span class="term"><b><code>kubernetes_service</code></b> — ресурс, що відповідає Service
+      (ClusterIP / NodePort / LoadBalancer).</span>
+  </div>
+
+  <h3>Terraform чи kubectl + YAML — коли що</h3>
+  <ul>
+    <li><b>Terraform</b> зручний, коли кластер — частина <i>більшої</i> інфраструктури: ти одним
+      <code>apply</code> піднімаєш і саму хмару, і кластер, і застосунки в ньому, зі спільними змінними й станом.</li>
+    <li><b>kubectl + YAML / Helm</b> ближчі, коли йдеться суто про прикладні маніфести всередині вже наявного
+      кластера, особливо для GitOps (Argo CD / Flux).</li>
+    <li>На практиці часто поєднують: Terraform піднімає кластер і базову обв'язку (namespace, секрети,
+      Ingress-контролер), а застосунки котять через Helm/GitOps.</li>
+  </ul>
+
+  <h3>Налаштування провайдера (підключення до локального кластера)</h3>
+  <pre><code><span class="cmt"># providers.tf</span>
+terraform {
+  required_providers {
+    kubernetes = {
+      source  = "hashicorp/kubernetes"   <span class="cmt"># офіційний провайдер</span>
+      version = "~> 2.0"
+    }
+  }
+}
+
+provider "kubernetes" {
+  config_path = "~/.kube/config"         <span class="cmt"># той самий kubeconfig, що й kubectl</span>
+  <span class="cmt"># для Minikube контекст зазвичай уже "minikube" у цьому файлі</span>
+}</code></pre>
+
+  <h3>Приклад: namespace + deployment + service у HCL</h3>
+  <pre><code><span class="cmt"># main.tf</span>
+resource "kubernetes_namespace" "demo" {
+  metadata {
+    name = "tf-demo"
+  }
+}
+
+resource "kubernetes_deployment" "nginx" {
+  metadata {
+    name      = "nginx"
+    namespace = kubernetes_namespace.demo.metadata[0].name  <span class="cmt"># неявна залежність!</span>
+  }
+  spec {
+    replicas = 2
+    selector {
+      match_labels = { app = "nginx" }
+    }
+    template {
+      metadata {
+        labels = { app = "nginx" }
+      }
+      spec {
+        container {
+          name  = "nginx"
+          image = "nginx:1.27"
+          port { container_port = 80 }
+        }
+      }
+    }
+  }
+}
+
+resource "kubernetes_service" "nginx" {
+  metadata {
+    name      = "nginx"
+    namespace = kubernetes_namespace.demo.metadata[0].name
+  }
+  spec {
+    selector = { app = "nginx" }         <span class="cmt"># знаходить Pod'и за міткою</span>
+    port {
+      port        = 80
+      target_port = 80
+    }
+    type = "NodePort"
+  }
+}</code></pre>
+
+  <div class="note">Зверни увагу на <code>kubernetes_namespace.demo.metadata[0].name</code>: Deployment і
+  Service посилаються на ім'я namespace через атрибут ресурсу — це створює <b>неявну залежність</b>
+  (тема 5), тож Terraform спершу створить namespace, а вже потім Deployment і Service. Руками порядок
+  задавати не треба.</div>
+
+  <h3>Запуск</h3>
+  <pre><code>minikube start               <span class="cmt"># кластер має працювати (курс Kubernetes, тема 1)</span>
+terraform init               <span class="cmt"># завантажить kubernetes-провайдер</span>
+terraform plan               <span class="cmt"># покаже: + 3 ресурси до створення</span>
+terraform apply              <span class="cmt"># yes -> створить namespace, deployment, service</span>
+
+kubectl get all -n tf-demo   <span class="cmt"># перевірка вже через kubectl</span>
+
+terraform destroy            <span class="cmt"># прибрати все, що Terraform створив у кластері</span></code></pre>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 8</h4>
+    <div class="q">
+      <p class="qt">1. Що дозволяє Kubernetes provider у Terraform?</p>
+      <label data-correct><input type="radio" name="q8_1"> Декларативно керувати об'єктами кластера (namespace, Deployment, Service) з HCL</label>
+      <label><input type="radio" name="q8_1"> Встановити сам Kubernetes на машину</label>
+      <label><input type="radio" name="q8_1"> Замінити kubelet</label>
+      <div class="explain">Провайдер дає ресурси kubernetes_* — це ті самі об'єкти K8s, але описані в Terraform.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Через що провайдер дізнається, до якого кластера підключатись?</p>
+      <label data-correct><input type="radio" name="q8_2"> config_path до kubeconfig (напр. ~/.kube/config)</label>
+      <label><input type="radio" name="q8_2"> Через terraform.tfstate</label>
+      <label><input type="radio" name="q8_2"> Автоматично вгадує</label>
+      <div class="explain">Той самий kubeconfig, що й у kubectl. Для Minikube контекст уже прописаний там.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. У якому порядку Terraform створить namespace, deployment і service?</p>
+      <label data-correct><input type="radio" name="q8_3"> Спершу namespace — бо deployment/service посилаються на його ім'я (неявна залежність)</label>
+      <label><input type="radio" name="q8_3"> У порядку написання рядків</label>
+      <label><input type="radio" name="q8_3"> Усі одночасно, порядок не гарантований</label>
+      <div class="explain">Посилання <code>kubernetes_namespace.demo.metadata[0].name</code> створює залежність — namespace йде першим.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Коли радше Terraform, а коли kubectl/Helm для Kubernetes?</p>
+      <label data-correct><input type="radio" name="q8_4"> Terraform — коли кластер частина більшої інфраструктури; Helm/GitOps — для прикладних маніфестів</label>
+      <label><input type="radio" name="q8_4"> Terraform завжди кращий за kubectl</label>
+      <label><input type="radio" name="q8_4"> kubectl не працює разом з Terraform</label>
+      <div class="explain">Часто поєднують: Terraform піднімає кластер і обв'язку, застосунки котять через Helm/GitOps.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 9 ───────────────────────── -->
+<section class="topic" id="t9">
+  <h2 class="tt">9. Ітерація: count, for_each, dynamic, for-вирази</h2>
+  <span class="tag">мова · повторення без копіпасти</span>
+
+  <p>Якщо ти колись копіюєш той самий <code>resource</code>-блок кілька разів, змінюючи одну-дві літери —
+  ти робиш щось не так. Terraform уміє створювати багато екземплярів з одного блоку. Це фундамент, без якого
+  конфігурація не масштабується.</p>
+
+  <div class="terms">
+    <span class="term"><b><code>count</code></b> — meta-аргумент: створює N <i>майже однакових</i>
+      екземплярів. Доступ до індексу — <code>count.index</code> (0,1,2…). Екземпляри адресуються
+      <code>res[0]</code>, <code>res[1]</code>.</span>
+    <span class="term"><b><code>for_each</code></b> — meta-аргумент: створює по екземпляру на кожен елемент
+      <i>map або set рядків</i>. Доступ: <code>each.key</code> і <code>each.value</code>. Екземпляри
+      адресуються за ключем: <code>res["prod"]</code>.</span>
+    <span class="term"><b>Чому <code>for_each</code> майже завжди кращий за <code>count</code></b> —
+      <code>count</code> використовує числові індекси: прибереш елемент із середини списку — усі наступні
+      «з'їдуть» на один індекс, і Terraform перестворить купу ресурсів. <code>for_each</code> використовує
+      <i>осмислені ключі</i>, тож видалення одного елемента чіпає лише його. Офіційна рекомендація:
+      <code>count</code> — для справді ідентичних копій; <code>for_each</code> — коли екземпляри різняться.</span>
+    <span class="term"><b><code>dynamic</code>-блок</b> — генерує <i>повторювані вкладені блоки</i>
+      всередині ресурсу (напр. кілька <code>ingress</code>-правил у security group) замість ручного дублювання.</span>
+    <span class="term"><b><code>for</code>-вираз</b> — перетворює колекцію на іншу колекцію прямо у
+      вираженні: <code>[for s in var.list : upper(s)]</code> (список) або <code>{for k, v in var.map : k => v*2}</code> (map).</span>
+    <span class="term"><b>Важливе обмеження</b> — усі значення, за якими ітерує <code>for_each</code>, мають
+      бути <i>відомі до apply</i>. Не можна робити <code>for_each</code> по тому, що обчислиться лише під час
+      створення іншого ресурсу.</span>
+  </div>
+
+  <h3>count проти for_each — та сама задача</h3>
+  <pre><code><span class="cmt"># count: 3 однакові користувачі (адреси user[0], user[1], user[2])</span>
+resource "aws_iam_user" "u" {
+  count = 3
+  name  = "user-${count.index}"
+}
+
+<span class="cmt"># for_each по set: адреси user["Alice"], user["Bob"]...</span>
+resource "aws_iam_user" "u" {
+  for_each = toset(["Alice", "Bob", "Dottie"])
+  name     = each.key          <span class="cmt"># для set each.value == each.key</span>
+}
+
+<span class="cmt"># for_each по map: і ключ, і значення різні</span>
+resource "azurerm_resource_group" "rg" {
+  for_each = {
+    team_a = "eastus"
+    team_b = "westus2"
+  }
+  name     = each.key          <span class="cmt"># team_a</span>
+  location = each.value        <span class="cmt"># eastus</span>
+}</code></pre>
+
+  <h3>dynamic-блок — повторювані вкладені блоки</h3>
+  <pre><code>variable "ports" { default = [80, 443] }
+
+resource "aws_security_group" "web" {
+  name = "web"
+  dynamic "ingress" {              <span class="cmt"># згенерує по блоку ingress на кожен порт</span>
+    for_each = var.ports
+    content {
+      from_port = ingress.value    <span class="cmt"># ingress.value — поточний елемент</span>
+      to_port   = ingress.value
+      protocol  = "tcp"
+    }
+  }
+}</code></pre>
+
+  <div class="note">Правило вибору: однакові копії без імен → <code>count</code>; будь-що з осмисленими
+  іменами/ключами (середовища, користувачі, regions) → <code>for_each</code>. У проді <code>for_each</code>
+  рятує від болючих перестворень при зміні списку.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 9</h4>
+    <div class="q">
+      <p class="qt">1. Чому <code>for_each</code> стабільніший за <code>count</code> у стані?</p>
+      <label data-correct><input type="radio" name="q9_1"> Використовує осмислені ключі; видалення елемента чіпає лише його, а не переіндексовує решту</label>
+      <label><input type="radio" name="q9_1"> Він швидший</label>
+      <label><input type="radio" name="q9_1"> Різниці немає</label>
+      <div class="explain"><code>count</code> адресує за індексом: прибрав елемент зі середини — усі наступні перестворяться. <code>for_each</code> — за ключем.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Що доступно всередині блоку з <code>for_each</code>?</p>
+      <label data-correct><input type="radio" name="q9_2"> each.key і each.value</label>
+      <label><input type="radio" name="q9_2"> count.index</label>
+      <label><input type="radio" name="q9_2"> self.id</label>
+      <div class="explain"><code>count.index</code> — лише для <code>count</code>; <code>for_each</code> дає <code>each.key</code>/<code>each.value</code>.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Навіщо <code>dynamic</code>-блок?</p>
+      <label data-correct><input type="radio" name="q9_3"> Генерувати повторювані ВКЛАДЕНІ блоки всередині ресурсу (напр. кілька ingress)</label>
+      <label><input type="radio" name="q9_3"> Створювати кілька окремих ресурсів</label>
+      <label><input type="radio" name="q9_3"> Імпортувати ресурси</label>
+      <div class="explain">Кілька ресурсів — це count/for_each на самому resource. dynamic — для повторення блоків усередині одного ресурсу.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Можна робити <code>for_each</code> по значеннях, відомих лише після apply?</p>
+      <label data-correct><input type="radio" name="q9_4"> Ні — значення мають бути відомі ДО apply</label>
+      <label><input type="radio" name="q9_4"> Так, завжди</label>
+      <label><input type="radio" name="q9_4"> Так, але лише в prod</label>
+      <div class="explain">Обмеження: ключі <code>for_each</code> мусять бути відомі на етапі плану, інакше Terraform не збудує граф.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 10 ───────────────────────── -->
+<section class="topic" id="t10">
+  <h2 class="tt">10. Функції, умови, precondition / postcondition / check</h2>
+  <span class="tag">вирази · самоперевірка конфігурації</span>
+
+  <p>HCL — не просто «ключ=значення». Є вбудовані функції, умовні вирази й механізми, що дозволяють
+  конфігурації <b>перевіряти саму себе</b> й падати з осмисленою помилкою ще до створення ресурсів.</p>
+
+  <div class="terms">
+    <span class="term"><b>Умовний вираз</b> — <code>умова ? якщо_так : якщо_ні</code>. Типовий патерн
+      «увімкнути ресурс прапорцем»: <code>count = var.enabled ? 1 : 0</code>.</span>
+    <span class="term"><b><code>templatefile(path, vars)</code></b> — рендерить зовнішній файл-шаблон
+      (напр. cloud-init, конфіг) зі змінними. Так виносять великі тексти з HCL.</span>
+    <span class="term"><b><code>try(вираз, запасне)</code></b> — повертає перший вираз, що не дав помилку
+      (зручно для опціональних/можливо-відсутніх полів).</span>
+    <span class="term"><b><code>coalesce(a, b, …)</code></b> — перше непорожнє значення зі списку
+      (підстановка дефолтів).</span>
+    <span class="term"><b><code>lookup(map, key, default)</code></b> / <code>merge(m1, m2)</code> —
+      дістати значення з map із дефолтом / злити кілька map (напр. спільні теги + специфічні).</span>
+    <span class="term"><b>Інші часті</b>: <code>jsonencode()</code>, <code>flatten()</code>,
+      <code>toset()</code>, <code>cidrsubnet()</code>, <code>format()</code>.</span>
+  </div>
+
+  <h3>Самоперевірка конфігурації — три механізми</h3>
+  <div class="terms">
+    <span class="term"><b><code>validation</code></b> (у блоці <code>variable</code>) — перевіряє вхідне
+      значення змінної одразу на вході. Про нього — тема 4, тут нагадуємо як частину «самоперевірки».</span>
+    <span class="term"><b><code>precondition</code></b> (у <code>lifecycle</code> ресурсу) — перевіряється
+      <i>перед</i> створенням ресурсу. Якщо умова хибна — <b>помилка, apply зупиняється</b>. Для інваріантів
+      «цього не має статися».</span>
+    <span class="term"><b><code>postcondition</code></b> (у <code>lifecycle</code>) — перевіряється
+      <i>після</i> створення; через <code>self.&lt;атрибут&gt;</code> перевіряє результат. Фейл блокує залежні
+      ресурси.</span>
+    <span class="term"><b><code>check {}</code></b>-блок (Terraform 1.5+) — <b>не блокує</b>: при фейлі
+      дає <i>попередження (warning)</i>, а не помилку, і виконується останнім кроком plan/apply. Для
+      моніторингу «здоров'я» (напр. HTTP 200 з ендпоінта), а не для жорстких інваріантів.</span>
+  </div>
+
+  <pre><code><span class="cmt"># умовне увімкнення ресурсу прапорцем:</span>
+resource "aws_instance" "bastion" {
+  count = var.enable_bastion ? 1 : 0     <span class="cmt"># 1 -> створити, 0 -> не створювати</span>
+  # ...
+}
+
+<span class="cmt"># precondition: інваріант ПЕРЕД створенням (помилка, якщо порушено):</span>
+resource "aws_instance" "web" {
+  instance_type = var.instance_type
+  lifecycle {
+    precondition {
+      condition     = can(regex("^t3", var.instance_type))
+      error_message = "Дозволені лише інстанси сімейства t3."
+    }
+  }
+}
+
+<span class="cmt"># check: НЕблокуюча перевірка здоров'я (дає warning):</span>
+check "site_up" {
+  data "http" "home" { url = "https://example.com" }
+  assert {
+    condition     = data.http.home.status_code == 200
+    error_message = "Сайт повернув не 200."
+  }
+}</code></pre>
+
+  <div class="note">Коли що: <code>validation</code> — «погане ВХІДНЕ значення»; <code>precondition</code> —
+  «передумова не виконана, зупинись»; <code>postcondition</code> — «результат не такий, як очікували»;
+  <code>check</code> — «просто попередь, не ламай apply». Перші три — помилки, останній — warning.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 10</h4>
+    <div class="q">
+      <p class="qt">1. Чим <code>check {}</code> відрізняється від <code>precondition</code>?</p>
+      <label data-correct><input type="radio" name="q10_1"> check дає WARNING і не зупиняє apply; precondition кидає ПОМИЛКУ й зупиняє</label>
+      <label><input type="radio" name="q10_1"> Нічим</label>
+      <label><input type="radio" name="q10_1"> check виконується першим, precondition останнім</label>
+      <div class="explain">check — для неблокуючого моніторингу здоров'я; precondition/postcondition — жорсткі інваріанти.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Як умовно НЕ створювати ресурс залежно від прапорця?</p>
+      <label data-correct><input type="radio" name="q10_2"> count = var.enabled ? 1 : 0</label>
+      <label><input type="radio" name="q10_2"> if var.enabled { ... }</label>
+      <label><input type="radio" name="q10_2"> enabled = true</label>
+      <div class="explain">У HCL немає <code>if</code>; трюк — <code>count</code> 1 або 0 через тернарний вираз.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Для чого <code>templatefile()</code>?</p>
+      <label data-correct><input type="radio" name="q10_3"> Відрендерити зовнішній файл-шаблон зі змінними (cloud-init, конфіг)</label>
+      <label><input type="radio" name="q10_3"> Створити модуль</label>
+      <label><input type="radio" name="q10_3"> Імпортувати стан</label>
+      <div class="explain">Великі тексти виносять у файл і рендерять через <code>templatefile(path, {vars})</code>.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Коли спрацьовує <code>postcondition</code> і що в ньому доступне?</p>
+      <label data-correct><input type="radio" name="q10_4"> Після створення ресурсу; доступний self.&lt;атрибут&gt; для перевірки результату</label>
+      <label><input type="radio" name="q10_4"> До створення; доступні лише змінні</label>
+      <label><input type="radio" name="q10_4"> Ніколи, це застаріло</label>
+      <div class="explain">postcondition перевіряє вже створений ресурс через <code>self</code>; фейл блокує залежні ресурси.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 11 ───────────────────────── -->
+<section class="topic" id="t11">
+  <h2 class="tt">11. lifecycle: create_before_destroy, prevent_destroy, ignore_changes</h2>
+  <span class="tag">lifecycle · прод-безпека</span>
+
+  <p>За замовчуванням, коли ресурс треба замінити, Terraform спершу <i>знищує</i> старий, потім створює
+  новий — а це простій. І він радо видалить твою прод-базу, якщо так виходить із плану. Блок
+  <code>lifecycle</code> дає контроль над цією поведінкою.</p>
+
+  <div class="terms">
+    <span class="term"><b><code>create_before_destroy = true</code></b> — при заміні створити новий ресурс
+      <i>перш ніж</i> видалити старий. Прибирає простій. Opt-in, бо деякі ресурси мають унікальні імена й
+      двох одночасно бути не може.</span>
+    <span class="term"><b><code>prevent_destroy = true</code></b> — відхиляє будь-який план, що знищив би
+      цей ресурс. Запобіжник на критичному (прод-БД, бакет стану). Увага: видалення самого блоку з коду все
+      одно дозволить знищення — це захист від <i>випадкового</i> destroy, не абсолютний замок.</span>
+    <span class="term"><b><code>ignore_changes = [атрибут, …]</code></b> — ігнорувати зовнішні зміни
+      вказаних атрибутів (напр. <code>tags</code>, які чіпляє інша система). <code>ignore_changes = [all]</code> —
+      ігнорувати всі оновлення. Рятує від «вічного diff».</span>
+    <span class="term"><b><code>replace_triggered_by = [...]</code></b> — примусово перестворити ресурс, коли
+      змінюється інший вказаний ресурс/атрибут (напр. перекотити Pod при зміні версії конфіга).</span>
+  </div>
+
+  <pre><code>resource "aws_db_instance" "prod" {
+  # ...
+  lifecycle {
+    prevent_destroy       = true          <span class="cmt"># НЕ дати знищити прод-БД випадково</span>
+    create_before_destroy = true          <span class="cmt"># при заміні — спершу новий, тоді старий</span>
+    ignore_changes        = [tags]        <span class="cmt"># теги чіпляє інша система — не чіпаємо</span>
+  }
+}</code></pre>
+
+  <div class="warnbox">Класична прод-пастка: без <code>create_before_destroy</code> зміна атрибута, що
+  вимагає заміни, дає <b>простій</b> (ресурс знищено → створюється новий). А <code>plan</code>, що показує
+  <code>- destroy</code> на важливому ресурсі, якого ти не чекав, — сигнал СТОП, а не «тисну yes».</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 11</h4>
+    <div class="q">
+      <p class="qt">1. Що робить <code>create_before_destroy = true</code>?</p>
+      <label data-correct><input type="radio" name="q11_1"> При заміні створює новий ресурс ДО видалення старого — прибирає простій</label>
+      <label><input type="radio" name="q11_1"> Забороняє видаляти ресурс</label>
+      <label><input type="radio" name="q11_1"> Ігнорує зміни тегів</label>
+      <div class="explain">Стандартно Terraform спершу destroy, потім create (простій). Цей прапорець міняє порядок.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Навіщо <code>prevent_destroy = true</code>?</p>
+      <label data-correct><input type="radio" name="q11_2"> Відхилити будь-який план, що знищив би критичний ресурс (прод-БД)</label>
+      <label><input type="radio" name="q11_2"> Прискорити знищення</label>
+      <label><input type="radio" name="q11_2"> Зашифрувати стан</label>
+      <div class="explain">Запобіжник від випадкового destroy. Але видалення самого блоку з коду обійде його — це не абсолютний замок.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Атрибут tags чіпляє зовнішня система, і Terraform щоразу показує diff. Рішення?</p>
+      <label data-correct><input type="radio" name="q11_3"> ignore_changes = [tags]</label>
+      <label><input type="radio" name="q11_3"> prevent_destroy = true</label>
+      <label><input type="radio" name="q11_3"> видалити ресурс</label>
+      <div class="explain"><code>ignore_changes</code> каже Terraform не реагувати на зовнішні зміни цих атрибутів.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 12 ───────────────────────── -->
+<section class="topic" id="t12">
+  <h2 class="tt">12. Операції зі станом: import, moved, state mv/rm, -replace, drift</h2>
+  <span class="tag">state-операції · рефакторинг</span>
+
+  <p>Рано чи пізно реальність і стан розходяться: хтось створив ресурс руками, ти перейменував ресурс у
+  коді, хтось змінив щось у консолі хмари. Це щоденна робота інженера — і саме тут новачки ламають проєкти.
+  Головне правило: <b>стан ніколи не редагують текстовим редактором</b>, лише командами.</p>
+
+  <div class="terms">
+    <span class="term"><b>Drift (дрейф)</b> — розбіжність між станом Terraform і реальною інфраструктурою
+      (хтось змінив ресурс поза Terraform). <code>terraform plan</code> покаже цей дрейф як зміни до
+      повернення у бажаний стан.</span>
+    <span class="term"><b><code>terraform import</code> / блок <code>import {}</code></b> — взяти
+      <i>вже наявний</i> ресурс (створений руками/іншим інструментом) під керування Terraform. Блок
+      <code>import {}</code> (з 1.5) — декларативний спосіб, можна згенерувати код через
+      <code>plan -generate-config-out</code>.</span>
+    <span class="term"><b>Блок <code>moved {}</code></b> — задекларувати, що ресурс <i>перейменовано</i> в коді
+      (або переміщено в модуль), щоб Terraform <b>не знищив і не перестворив</b> його, а лише оновив адресу в
+      стані. Головний інструмент безпечного рефакторингу.</span>
+    <span class="term"><b><code>terraform state mv</code></b> — вручну перемістити запис у стані
+      (стара назва підходу з <code>moved</code>); <code>state rm</code> — прибрати ресурс зі стану, не
+      чіпаючи реальний об'єкт (Terraform про нього «забуде»).</span>
+    <span class="term"><b><code>-replace=ADDR</code></b> — примусово перестворити конкретний ресурс при
+      наступному apply. Замінив застарілий <code>terraform taint</code>.</span>
+    <span class="term"><b><code>plan -refresh-only</code></b> — лише звірити стан з реальністю (показати дрейф),
+      нічого не змінюючи в коді; <code>-detailed-exitcode</code> — повертає код 2, якщо є зміни (зручно в CI).</span>
+  </div>
+
+  <h3>Безпечний рефакторинг: перейменування ресурсу</h3>
+  <pre><code><span class="cmt"># БУЛО: resource "aws_instance" "web" ...</span>
+<span class="cmt"># СТАЛО: resource "aws_instance" "app" ...  (перейменували в коді)</span>
+<span class="cmt"># Без moved Terraform би ЗНИЩИВ web і СТВОРИВ app (простій + втрата даних!).</span>
+<span class="cmt"># З moved — лише оновить адресу в стані:</span>
+moved {
+  from = aws_instance.web
+  to   = aws_instance.app
+}</code></pre>
+
+  <h3>Імпорт наявного ресурсу (декларативно, 1.5+)</h3>
+  <pre><code>import {
+  to = aws_s3_bucket.logs      <span class="cmt"># куди в коді</span>
+  id = "my-existing-logs-bucket"   <span class="cmt"># реальний ідентифікатор у хмарі</span>
+}
+<span class="cmt"># згенерувати відповідний resource-блок автоматично:</span>
+<span class="cmt"># terraform plan -generate-config-out=generated.tf</span></code></pre>
+
+  <h3>Ловимо дрейф і точкова заміна</h3>
+  <pre><code>terraform plan -refresh-only           <span class="cmt"># показати, що змінилось поза Terraform</span>
+terraform apply -replace="aws_instance.app"   <span class="cmt"># перестворити саме цей ресурс</span>
+terraform state list                   <span class="cmt"># що зараз у стані</span>
+terraform state rm aws_instance.old    <span class="cmt"># "забути" ресурс, не видаляючи його реально</span></code></pre>
+
+  <div class="warnbox">Ніколи не відкривай <code>terraform.tfstate</code> у редакторі й не правь руками —
+  зламаєш звʼязки. Усі переміщення/видалення/заміни — лише через <code>moved</code>, <code>import</code>,
+  <code>state mv/rm</code>, <code>-replace</code>.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 12</h4>
+    <div class="q">
+      <p class="qt">1. Ти перейменував ресурс у коді. Як уникнути знищення+перестворення?</p>
+      <label data-correct><input type="radio" name="q12_1"> Додати блок moved { from = ..., to = ... }</label>
+      <label><input type="radio" name="q12_1"> Відредагувати terraform.tfstate руками</label>
+      <label><input type="radio" name="q12_1"> Нічого, Terraform сам здогадається</label>
+      <div class="explain"><code>moved</code> оновлює лише адресу в стані. Без нього — destroy старого + create нового.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Що таке drift?</p>
+      <label data-correct><input type="radio" name="q12_2"> Розбіжність між станом Terraform і реальною інфраструктурою (зміни поза Terraform)</label>
+      <label><input type="radio" name="q12_2"> Повільний apply</label>
+      <label><input type="radio" name="q12_2"> Помилка синтаксису</label>
+      <div class="explain">Хтось змінив ресурс у консолі — стан і реальність розійшлися. <code>plan -refresh-only</code> це покаже.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Чим замінили застарілий <code>terraform taint</code>?</p>
+      <label data-correct><input type="radio" name="q12_3"> terraform apply -replace="ADDR"</label>
+      <label><input type="radio" name="q12_3"> terraform destroy</label>
+      <label><input type="radio" name="q12_3"> terraform fmt</label>
+      <div class="explain"><code>-replace</code> примусово перестворює вказаний ресурс при apply.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Що робить <code>terraform state rm</code>?</p>
+      <label data-correct><input type="radio" name="q12_4"> Прибирає ресурс зі СТАНУ, не чіпаючи реальний об'єкт (Terraform про нього "забуває")</label>
+      <label><input type="radio" name="q12_4"> Фізично видаляє ресурс у хмарі</label>
+      <label><input type="radio" name="q12_4"> Імпортує ресурс</label>
+      <div class="explain">Реальний об'єкт лишається жити; Terraform просто перестає ним керувати.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 13 ───────────────────────── -->
+<section class="topic" id="t13">
+  <h2 class="tt">13. Модулі як інженерія + кілька середовищ</h2>
+  <span class="tag">модулі · dev/staging/prod</span>
+
+  <p>Тема 6 пояснила, <i>що</i> таке модуль. Тут — як ними користуватися по-дорослому: версіонування,
+  контракти, і головне питання реального проєкту — <b>як тримати dev / staging / prod</b>.</p>
+
+  <div class="terms">
+    <span class="term"><b>Pinning версії модуля</b> — для registry: аргумент <code>version = "1.2.0"</code>;
+      для git: <code>source = "git::https://...репо.git?ref=v1.2.0"</code>. Без pinning оновлення модуля
+      прилетить несподівано.</span>
+    <span class="term"><b>Контракт модуля</b> — його <code>variable</code> (з <code>type</code>,
+      <code>validation</code>, <code>description</code>, <code>nullable</code>) і <code>output</code>
+      (з <code>description</code>). Це публічний API модуля — як сигнатура функції.</span>
+    <span class="term"><b><code>for_each</code> над модулем</b> — <code>module</code>-блок теж приймає
+      <code>for_each</code>/<code>count</code>: один модуль, багато екземплярів (напр. по сервісу).</span>
+    <span class="term"><b>Workspaces</b> — вбудований спосіб тримати кілька станів з однієї конфігурації
+      (<code>terraform workspace new prod</code>). Простий, але всі середовища ділять один код і бекенд.</span>
+    <span class="term"><b>Окремі теки/бекенди на середовище</b> — <code>envs/dev</code>, <code>envs/prod</code>,
+      кожна зі своїм бекендом і <code>*.tfvars</code>. Багатослівніше, але ізоляція сильніша — <i>більшість
+      команд обирає саме цей підхід для prod</i>.</span>
+    <span class="term"><b><code>terraform_remote_state</code></b> — data source, що читає output іншого
+      стеку (напр. мережевий стек віддає <code>vpc_id</code> прикладному). Так зв'язують окремі стани.</span>
+  </div>
+
+  <h3>Структура репозиторію (поширений патерн)</h3>
+  <pre><code>.
+├── modules/
+│   └── app/                 <span class="cmt"># переви­користовуваний модуль</span>
+│       ├── main.tf
+│       ├── variables.tf     <span class="cmt"># контракт: входи</span>
+│       └── outputs.tf       <span class="cmt"># контракт: виходи</span>
+└── envs/
+    ├── dev/
+    │   ├── main.tf          <span class="cmt"># викликає ../../modules/app</span>
+    │   ├── backend.tf       <span class="cmt"># свій стан</span>
+    │   └── dev.tfvars
+    └── prod/
+        ├── main.tf
+        ├── backend.tf       <span class="cmt"># ОКРЕМИЙ стан від dev</span>
+        └── prod.tfvars</code></pre>
+
+  <pre><code><span class="cmt"># envs/prod/main.tf — той самий модуль, інші параметри:</span>
+module "app" {
+  source   = "../../modules/app"
+  env      = "prod"
+  replicas = 4
+}
+
+<span class="cmt"># for_each над модулем: по екземпляру на сервіс:</span>
+module "svc" {
+  source   = "../../modules/service"
+  for_each = toset(["api", "worker", "web"])
+  name     = each.key
+}</code></pre>
+
+  <div class="note">Workspaces vs окремі теки: workspaces зручні для тимчасових/ефемерних середовищ, але
+  небезпечні для prod (легко випадково в prod-workspace зробити apply dev-кодом). Для «справжніх» середовищ
+  надійніше окремі теки з окремими бекендами — повна ізоляція стану й змінних.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 13</h4>
+    <div class="q">
+      <p class="qt">1. Як зафіксувати версію git-модуля?</p>
+      <label data-correct><input type="radio" name="q13_1"> source = "git::https://...репо.git?ref=v1.2.0"</label>
+      <label><input type="radio" name="q13_1"> version = latest</label>
+      <label><input type="radio" name="q13_1"> ніяк, git завжди бере main</label>
+      <div class="explain">Для git — <code>?ref=</code> (тег/коміт); для registry — аргумент <code>version</code>. Без pinning оновлення прилетить несподівано.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Чому для prod часто обирають окремі теки/бекенди замість workspaces?</p>
+      <label data-correct><input type="radio" name="q13_2"> Сильніша ізоляція стану й змінних; менше ризику застосувати dev-код у prod</label>
+      <label><input type="radio" name="q13_2"> Workspaces не існує</label>
+      <label><input type="radio" name="q13_2"> Окремі теки швидші</label>
+      <div class="explain">Workspaces ділять один код/бекенд — легко помилитись контекстом. Окремі теки = повна ізоляція.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Як один модуль підняти в кількох екземплярах (api, worker, web)?</p>
+      <label data-correct><input type="radio" name="q13_3"> for_each на самому блоці module</label>
+      <label><input type="radio" name="q13_3"> скопіювати блок module тричі</label>
+      <label><input type="radio" name="q13_3"> це неможливо</label>
+      <div class="explain"><code>module</code>-блок теж приймає <code>for_each</code>/<code>count</code>.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Як прикладний стек прочитати vpc_id з мережевого стеку?</p>
+      <label data-correct><input type="radio" name="q13_4"> data "terraform_remote_state" — прочитати output іншого стану</label>
+      <label><input type="radio" name="q13_4"> скопіювати значення руками</label>
+      <label><input type="radio" name="q13_4"> через terraform import</label>
+      <div class="explain"><code>terraform_remote_state</code> зв'язує окремі стеки через їхні outputs.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 14 ───────────────────────── -->
+<section class="topic" id="t14">
+  <h2 class="tt">14. Тестування Terraform (4 рівні)</h2>
+  <span class="tag">⭐ тестування · якість</span>
+
+  <p>«Воно ж задеклароване, що там тестувати?» — найпоширеніша помилка. Тестують <b>логіку конфігурації</b>
+  (чи долетіли змінні, чи ввімкнулась умова), <b>безпеку</b> (чи не відкрили порт у світ) і <b>реальний
+  результат</b> (чи справді піднявся працездатний ресурс). Є чотири рівні — від миттєвого й дешевого до
+  повільного й дорогого. У pipeline вони йдуть саме в цьому порядку.</p>
+
+  <h3>Рівень 1 — статична перевірка (секунди, у кожному коміті)</h3>
+  <div class="terms">
+    <span class="term"><b><code>terraform fmt -check</code></b> — падає, якщо код не у стандартному стилі
+      (у CI — щоб ніхто не комітив неформатоване).</span>
+    <span class="term"><b><code>terraform validate</code></b> — синтаксис і внутрішня консистентність
+      (посилання на неіснуючі змінні, неправильні типи).</span>
+    <span class="term"><b><code>tflint</code></b> — лінтер: ловить неправильні типи інстансів, застарілі
+      аргументи, порушення конвенцій (окремий інструмент).</span>
+    <span class="term"><b><code>checkov</code> / <code>trivy config</code></b> — сканери безпеки:
+      відкриті <code>0.0.0.0/0</code>, незашифровані диски, публічні бакети — ще до створення ресурсів.</span>
+  </div>
+  <pre><code>terraform fmt -check -recursive
+terraform validate
+tflint --recursive
+checkov -d .          <span class="cmt"># або: trivy config .</span></code></pre>
+
+  <h3>Рівень 2 — валідація всередині коду (без зовнішніх тулів)</h3>
+  <p>Частина тестів живе прямо в конфігурації (теми 4 і 10): <code>variable.validation</code>,
+  <code>precondition</code>, <code>postcondition</code>. Вони спрацьовують на <code>plan</code>/<code>apply</code>
+  і не дають застосувати некоректну конфігурацію.</p>
+  <pre><code>variable "environment" {
+  type = string
+  validation {
+    condition     = contains(["dev", "staging", "prod"], var.environment)
+    error_message = "environment має бути dev, staging або prod."
+  }
+}</code></pre>
+
+  <h3>Рівень 3 — нативний <code>terraform test</code> (з Terraform 1.6+)</h3>
+  <div class="terms">
+    <span class="term"><b>Файли <code>*.tftest.hcl</code></b> — Terraform сам їх знаходить і запускає командою
+      <code>terraform test</code>.</span>
+    <span class="term"><b>Блок <code>run "ім'я" {}</code></b> — один тест-крок. <code>command = "plan"</code> —
+      швидко, ресурси НЕ створюються (unit-подібний тест логіки); <code>command = "apply"</code> — реально
+      створює ресурси й по завершенні їх прибирає (integration).</span>
+    <span class="term"><b>Блок <code>assert { condition, error_message }</code></b> — перевірка; тест
+      падає, якщо <code>condition</code> хибна.</span>
+    <span class="term"><b><code>variables {}</code></b> — задати вхідні змінні для всього файлу або
+      конкретного <code>run</code>.</span>
+    <span class="term"><b><code>expect_failures = [...]</code></b> — очікувати, що певна перевірка/ресурс
+      <i>впаде</i> (так тестують, що validation/precondition реально ловлять погане значення).</span>
+  </div>
+  <pre><code><span class="cmt"># tests/web.tftest.hcl</span>
+variables {
+  environment = "dev"
+  replicas    = 3
+}
+
+<span class="cmt"># unit: лише ПЛАН, нічого не створюємо — перевіряємо, що змінна долетіла</span>
+run "replicas_passed_to_deployment" {
+  command = plan
+  assert {
+    condition     = kubernetes_deployment.web.spec[0].replicas == 3
+    error_message = "replicas зі змінної не долетіли до Deployment"
+  }
+}
+
+<span class="cmt"># перевірка, що валідація ЛОВИТЬ погане значення (очікуємо фейл)</span>
+run "prod_requires_two_replicas" {
+  command = plan
+  variables {
+    environment = "prod"
+    replicas    = 1
+  }
+  expect_failures = [kubernetes_deployment.web]
+}
+
+<span class="cmt"># integration: реально піднімаємо в Minikube і перевіряємо результат</span>
+run "really_creates_namespace" {
+  command = apply
+  assert {
+    condition     = kubernetes_namespace.demo.metadata[0].name == "tf-demo"
+    error_message = "namespace створився з іншим іменем"
+  }
+}</code></pre>
+  <pre><code>terraform test            <span class="cmt"># знайде всі *.tftest.hcl і прожене</span></code></pre>
+
+  <h3>Рівень 4 — Terratest (Go) для складних модулів і e2e</h3>
+  <p>Коли треба справжні зовнішні перевірки (HTTP-запит до піднятого сервісу, звернення до API кластера) —
+  беруть <b>Terratest</b> (бібліотека Go від Gruntwork). Вона робить <code>apply</code>, перевіряє реальний
+  результат і <b>гарантовано прибирає</b> ресурси через <code>defer destroy</code> навіть при фейлі.</p>
+  <pre><code><span class="cmt">// test/k8s_app_test.go</span>
+func TestK8sApp(t *testing.T) {
+    opts := &terraform.Options{TerraformDir: "../examples/basic"}
+    defer terraform.Destroy(t, opts)          <span class="cmt">// приберемо ЗАВЖДИ, навіть при фейлі</span>
+    terraform.InitAndApply(t, opts)
+
+    ns := terraform.Output(t, opts, "namespace")
+    assert.Equal(t, "tf-demo", ns)            <span class="cmt">// перевірка output</span>
+    <span class="cmt">// далі: k8s-клієнт, HTTP до minikube service url, тощо</span>
+}</code></pre>
+  <pre><code>cd test && go test -v -timeout 30m</code></pre>
+
+  <div class="note"><b>Коли що запускати:</b> рівні 1–2 — у <i>кожному</i> коміті (секунди);
+  <code>terraform test</code> з <code>plan</code> — як unit-тести логіки (швидко, без хмари);
+  <code>terraform test</code> з <code>apply</code> і Terratest — у nightly або перед релізом модуля
+  (повільно, піднімає реальні ресурси). Не ганяй дорогі рівні на кожен push.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 14</h4>
+    <div class="q">
+      <p class="qt">1. Чим <code>command = plan</code> відрізняється від <code>command = apply</code> в <code>terraform test</code>?</p>
+      <label data-correct><input type="radio" name="q14_1"> plan — не створює ресурси (швидкий unit-тест логіки); apply — реально створює й потім прибирає</label>
+      <label><input type="radio" name="q14_1"> Різниці немає</label>
+      <label><input type="radio" name="q14_1"> plan створює ресурси, apply — ні</label>
+      <div class="explain">plan перевіряє логіку без хмари; apply — справжній integration-тест із реальними ресурсами.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Як перевірити, що <code>validation</code>/<code>precondition</code> РЕАЛЬНО ловить погане значення?</p>
+      <label data-correct><input type="radio" name="q14_2"> Через expect_failures = [...] у run-блоці</label>
+      <label><input type="radio" name="q14_2"> Ніяк, це не тестується</label>
+      <label><input type="radio" name="q14_2"> Через terraform fmt</label>
+      <div class="explain"><code>expect_failures</code> каже: цей run МАЄ впасти саме тут — так тестують негативні сценарії.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Який інструмент ловить відкриті <code>0.0.0.0/0</code> й незашифровані диски ще до створення?</p>
+      <label data-correct><input type="radio" name="q14_3"> checkov / trivy config (сканери безпеки, рівень 1)</label>
+      <label><input type="radio" name="q14_3"> terraform apply</label>
+      <label><input type="radio" name="q14_3"> Terratest</label>
+      <div class="explain">Статичні сканери безпеки працюють по коду, миттєво, у кожному pipeline.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Навіщо в Terratest <code>defer terraform.Destroy</code>?</p>
+      <label data-correct><input type="radio" name="q14_4"> Щоб ресурси прибралися ЗАВЖДИ, навіть якщо тест упав посередині</label>
+      <label><input type="radio" name="q14_4"> Щоб пришвидшити тест</label>
+      <label><input type="radio" name="q14_4"> Це необов'язково</label>
+      <div class="explain"><code>defer</code> у Go виконується при виході з функції за будь-яких умов — гарантія прибирання й відсутності «висячих» ресурсів.</div>
+    </div>
+    <div class="q">
+      <p class="qt">5. У якому порядку рівні тестів ідуть у pipeline?</p>
+      <label data-correct><input type="radio" name="q14_5"> Статика (fmt/validate/tflint/checkov) → validation у коді → terraform test → Terratest</label>
+      <label><input type="radio" name="q14_5"> Terratest першим, щоб одразу все перевірити</label>
+      <label><input type="radio" name="q14_5"> Порядок не має значення</label>
+      <div class="explain">Від дешевого й швидкого до дорогого й повільного: дешеві тести відсікають 90% помилок за секунди.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 15 ───────────────────────── -->
+<section class="topic" id="t15">
+  <h2 class="tt">15. CI/CD, безпека й policy-as-code</h2>
+  <span class="tag">автоматизація · безпека</span>
+
+  <p>У команді Terraform майже не запускають з ноутбука. Його ганяє <b>pipeline</b>: на pull request —
+  <code>plan</code> (видно, що зміниться), на merge — <code>apply</code>. Плюс guardrails, щоб ніхто не
+  застосував небезпечне.</p>
+
+  <div class="terms">
+    <span class="term"><b>Pipeline-порядок</b> — <code>fmt -check</code> → <code>init</code> →
+      <code>validate</code> → <code>tflint</code>/<code>checkov</code> → <code>plan -out</code> (коментар у
+      PR) → ручний gate → <code>apply</code>.</span>
+    <span class="term"><b><code>plan -out=plan.tfplan</code></b> + <code>apply plan.tfplan</code> — зберегти
+      план у файл і застосувати <i>саме його</i>. Гарантія, що apply зробить рівно те, що показав plan
+      (між ними нічого не «перегралось»).</span>
+    <span class="term"><b>Автоматизаційні прапорці</b> — <code>-input=false</code> (не питати інтерактивно),
+      <code>-no-color</code>, змінна оточення <code>TF_IN_AUTOMATION=true</code>. Роблять вивід придатним для CI.</span>
+    <span class="term"><b>OIDC / короткоживучі облікові дані</b> — у CI не тримають постійні ключі хмари в
+      секретах, а видають тимчасові токени через OIDC-довіру (GitHub/GitLab ↔ хмара). Немає що вкрасти.
+      <i>(Best practice; базові туторіали часто показують ще статичний токен — не повторюй це в проді.)</i></span>
+    <span class="term"><b>Policy-as-code</b> — правила-guardrails, що перевіряють <i>план</i> перед apply:
+      <b>OPA/Conftest</b> (open-source) або <b>Sentinel</b> (HashiCorp). Напр. «забороняти інстанси дорожчі за
+      X», «усі ресурси мусять мати тег owner».</span>
+  </div>
+
+  <h3>Приклад pipeline (GitLab CI, спрощено)</h3>
+  <pre><code>stages: [validate, plan, apply]
+
+validate:
+  stage: validate
+  script:
+    - terraform fmt -check -recursive
+    - terraform init -input=false
+    - terraform validate
+    - tflint --recursive
+    - checkov -d .
+
+plan:
+  stage: plan
+  script:
+    - terraform plan -input=false -out=plan.tfplan   <span class="cmt"># зберегти план</span>
+  artifacts:
+    paths: [plan.tfplan]                              <span class="cmt"># передати в apply</span>
+
+apply:
+  stage: apply
+  script:
+    - terraform apply -input=false plan.tfplan        <span class="cmt"># застосувати САМЕ цей план</span>
+  when: manual                                        <span class="cmt"># ручний gate перед prod</span>
+  only: [main]</code></pre>
+
+  <h3>Безпека — коротко й по суті</h3>
+  <ul>
+    <li><b>Секрети не в коді й не у відкритому стані</b> — беруть з Vault / AWS SSM / env; позначають
+      <code>sensitive</code> (тема 4). Стан — у захищеному бекенді (тема 7).</li>
+    <li><b>Least-privilege для самого Terraform</b> — обліковий запис, під яким він працює, має рівно ті
+      права, що потрібні, не більше.</li>
+    <li><b>Статичний аналіз у CI</b> — <code>checkov</code>/<code>trivy</code> як блокуючий крок.</li>
+    <li><b>Policy-as-code</b> — автоматичні guardrails на план, щоб людина фізично не могла застосувати
+      заборонене.</li>
+  </ul>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 15</h4>
+    <div class="q">
+      <p class="qt">1. Навіщо <code>plan -out=plan.tfplan</code> + <code>apply plan.tfplan</code>?</p>
+      <label data-correct><input type="radio" name="q15_1"> Гарантувати, що apply зробить саме те, що показав plan (нічого не перегралось між ними)</label>
+      <label><input type="radio" name="q15_1"> Щоб план виконувався швидше</label>
+      <label><input type="radio" name="q15_1"> Це обов'язково для init</label>
+      <div class="explain">Збережений план застосовується буквально. Без цього між plan і apply стан міг змінитися.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Чому в CI віддають перевагу OIDC замість постійних ключів хмари?</p>
+      <label data-correct><input type="radio" name="q15_2"> Видаються короткоживучі токени — немає постійного секрету, який можна вкрасти</label>
+      <label><input type="radio" name="q15_2"> OIDC швидший</label>
+      <label><input type="radio" name="q15_2"> Постійні ключі не працюють у CI</label>
+      <div class="explain">Короткоживучі облікові дані через OIDC-довіру прибирають ризик витоку статичних ключів із секретів CI.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Що таке policy-as-code (OPA/Sentinel) у контексті Terraform?</p>
+      <label data-correct><input type="radio" name="q15_3"> Guardrails, що перевіряють ПЛАН перед apply (напр. заборона ресурсів без тега owner)</label>
+      <label><input type="radio" name="q15_3"> Мова заміни HCL</label>
+      <label><input type="radio" name="q15_3"> Тип бекенду</label>
+      <div class="explain">Правила автоматично відхиляють небезпечні плани — людина не може застосувати заборонене.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Який типовий порядок кроків CI для Terraform?</p>
+      <label data-correct><input type="radio" name="q15_4"> fmt -check → init → validate → lint/checkov → plan -out → ручний gate → apply</label>
+      <label><input type="radio" name="q15_4"> apply → plan → validate</label>
+      <label><input type="radio" name="q15_4"> лише apply на кожен push</label>
+      <div class="explain">Спершу дешеві перевірки, тоді plan для огляду в PR, і apply лише після схвалення.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── LAB ───────────────────────── -->
+<section class="topic" id="lab" style="border-color:var(--accent)">
+  <h2 class="tt">Практика: піднімаємо застосунок у Kubernetes через Terraform</h2>
+  <span class="tag">лабораторна · крок за кроком</span>
+
+  <p>Зберемо все докупи: одним Terraform-проєктом створимо в локальному кластері Minikube namespace,
+  ConfigMap, Deployment і Service для застосунку nginx. Кожен крок — із очікуваним результатом.</p>
+
+  <div class="warnbox">Передумови: (1) встановлено Terraform (<code>terraform -version</code>);
+  (2) працює Minikube (<code>minikube start</code>, <code>kubectl get nodes</code> → <code>Ready</code>).</div>
+
+  <h3>Крок 1. Структура проєкту</h3>
+  <pre><code>mkdir tf-k8s-demo && cd tf-k8s-demo
+<span class="cmt"># створимо три файли:</span>
+<span class="cmt">#   providers.tf  — провайдер kubernetes</span>
+<span class="cmt">#   variables.tf  — вхідні змінні</span>
+<span class="cmt">#   main.tf       — самі ресурси</span></code></pre>
+
+  <h3>Крок 2. providers.tf</h3>
+  <pre><code>terraform {
+  required_providers {
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = "~> 2.0"
+    }
+  }
+}
+
+provider "kubernetes" {
+  config_path    = "~/.kube/config"
+  config_context = "minikube"          <span class="cmt"># явно вказуємо контекст Minikube</span>
+}</code></pre>
+
+  <h3>Крок 3. variables.tf</h3>
+  <pre><code>variable "namespace" {
+  type    = string
+  default = "tf-demo"
+}
+
+variable "replicas" {
+  type    = number
+  default = 2
+}</code></pre>
+
+  <h3>Крок 4. main.tf</h3>
+  <pre><code>resource "kubernetes_namespace" "demo" {
+  metadata { name = var.namespace }
+}
+
+<span class="cmt"># конфігурація застосунку як ConfigMap (тема ConfigMap з курсу K8s):</span>
+resource "kubernetes_config_map" "app" {
+  metadata {
+    name      = "app-config"
+    namespace = kubernetes_namespace.demo.metadata[0].name
+  }
+  data = {
+    GREETING = "Pryvit z Terraform"
+  }
+}
+
+resource "kubernetes_deployment" "web" {
+  metadata {
+    name      = "web"
+    namespace = kubernetes_namespace.demo.metadata[0].name
+  }
+  spec {
+    replicas = var.replicas                 <span class="cmt"># зі змінної</span>
+    selector { match_labels = { app = "web" } }
+    template {
+      metadata { labels = { app = "web" } }
+      spec {
+        container {
+          name  = "web"
+          image = "nginx:1.27"
+          port { container_port = 80 }
+          env {
+            name = "GREETING"
+            value_from {
+              config_map_key_ref {           <span class="cmt"># беремо значення з ConfigMap</span>
+                name = kubernetes_config_map.app.metadata[0].name
+                key  = "GREETING"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+resource "kubernetes_service" "web" {
+  metadata {
+    name      = "web"
+    namespace = kubernetes_namespace.demo.metadata[0].name
+  }
+  spec {
+    selector = { app = "web" }
+    port {
+      port        = 80
+      target_port = 80
+    }
+    type = "NodePort"
+  }
+}
+
+<span class="cmt"># outputs.tf (або в кінці main.tf) — показати namespace після apply:</span>
+output "namespace" {
+  value = kubernetes_namespace.demo.metadata[0].name
+}</code></pre>
+
+  <h3>Крок 5. Запуск циклу Terraform</h3>
+  <pre><code>terraform init          <span class="cmt"># качає kubernetes-провайдер, створює lock-файл</span>
+terraform fmt           <span class="cmt"># (за бажанням) привести код до стандартного стилю</span>
+terraform validate      <span class="cmt"># перевірити синтаксис</span>
+terraform plan          <span class="cmt"># має показати: Plan: 4 to add, 0 to change, 0 to destroy</span>
+terraform apply         <span class="cmt"># ввести yes -> створить namespace, configmap, deployment, service</span></code></pre>
+
+  <h3>Крок 6. Перевірка через kubectl і доступ</h3>
+  <pre><code>kubectl get all -n tf-demo              <span class="cmt"># 2 Pod'и web, deployment, service</span>
+kubectl get configmap -n tf-demo        <span class="cmt"># app-config</span>
+
+<span class="cmt"># відкрити сервіс у Minikube (дасть URL):</span>
+minikube service web -n tf-demo --url
+curl "$(minikube service web -n tf-demo --url)"   <span class="cmt"># nginx відповідає</span></code></pre>
+
+  <h3>Крок 7. Зміна через код (сила Terraform)</h3>
+  <pre><code><span class="cmt"># Масштабуємо не командою, а зміною значення — через код:</span>
+terraform apply -var="replicas=4"
+<span class="cmt"># план покаже ~ update кількості реплік; apply -> у кластері стане 4 Pod'и</span>
+kubectl get pods -n tf-demo</code></pre>
+
+  <h3>Крок 8. Прибрати за собою</h3>
+  <pre><code>terraform destroy        <span class="cmt"># yes -> видалить усі 4 ресурси з кластера</span>
+<span class="cmt"># стан (terraform.tfstate) лишиться в теці — для навчання це ок;</span>
+<span class="cmt"># у git його НЕ комітимо (тема 3): *.tfstate у .gitignore</span></code></pre>
+
+  <div class="note">Що ти щойно зробив: описав namespace + ConfigMap + Deployment + Service <b>одним
+  декларативним Terraform-проєктом</b>, застосував через <code>init → plan → apply</code>, змінив кількість
+  реплік <i>через код</i>, і прибрав усе одним <code>destroy</code>. Це і є перевага IaC над ручним
+  <code>kubectl</code>: вся інфраструктура описана, версіонується й відтворювана.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — практика</h4>
+    <div class="q">
+      <p class="qt">1. Чому в plan показано саме «4 to add»?</p>
+      <label data-correct><input type="radio" name="qlab_1"> Створюються 4 ресурси: namespace, config_map, deployment, service</label>
+      <label><input type="radio" name="qlab_1"> Бо replicas = 4</label>
+      <label><input type="radio" name="qlab_1"> Це помилка плану</label>
+      <div class="explain">План рахує <i>ресурси Terraform</i>, а не Pod'и. У нас їх чотири.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Як ми масштабуємо застосунок у цій лабораторній?</p>
+      <label data-correct><input type="radio" name="qlab_2"> Змінюємо значення replicas і робимо terraform apply (через код)</label>
+      <label><input type="radio" name="qlab_2"> kubectl scale вручну</label>
+      <label><input type="radio" name="qlab_2"> Редагуємо terraform.tfstate</label>
+      <div class="explain">Суть IaC: зміни — через код і apply, а не ручні команди. Стан редагувати руками не можна.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Чому Deployment створиться ПІСЛЯ namespace, хоча ми цього не вказували?</p>
+      <label data-correct><input type="radio" name="qlab_3"> Бо посилається на kubernetes_namespace.demo.metadata[0].name — неявна залежність</label>
+      <label><input type="radio" name="qlab_3"> Бо namespace написаний вище в файлі</label>
+      <label><input type="radio" name="qlab_3"> Порядок випадковий</label>
+      <div class="explain">Посилання на атрибут іншого ресурсу вибудовує граф залежностей — namespace йде першим.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Що робимо зі станом (terraform.tfstate) у git?</p>
+      <label data-correct><input type="radio" name="qlab_4"> НЕ комітимо — додаємо *.tfstate у .gitignore</label>
+      <label><input type="radio" name="qlab_4"> Обов'язково комітимо в репозиторій</label>
+      <label><input type="radio" name="qlab_4"> Видаляємо після кожного apply</label>
+      <div class="explain">Стан може містити секрети; у git його не місце. Для команди — віддалений бекенд (тема 7).</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <p>Факти звірені з офіційною документацією Terraform (HashiCorp):</p>
+  <p>
+    <a href="https://developer.hashicorp.com/terraform/intro">Intro / workflow</a> ·
+    <a href="https://developer.hashicorp.com/terraform/language">Мова (HCL)</a> ·
+    <a href="https://developer.hashicorp.com/terraform/cli/commands">CLI-команди</a> ·
+    <a href="https://developer.hashicorp.com/terraform/language/state">State</a> ·
+    <a href="https://developer.hashicorp.com/terraform/language/values/variables">Variables</a> ·
+    <a href="https://developer.hashicorp.com/terraform/language/modules">Modules</a> ·
+    <a href="https://developer.hashicorp.com/terraform/language/providers/requirements">Provider requirements</a>
+  </p>
+  <p>Kubernetes provider: <a href="https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs">registry.terraform.io/providers/hashicorp/kubernetes</a>
+    — синтаксис провайдера й ресурсів наведено за офіційним реєстром (сторінку реєстру не вдалося відкрити
+    наживо під час підготовки через таймаут — синтаксис канонічний і незмінний; перевір на посиланні за потреби).</p>
+  <p>Курс відкривається офлайн — подвійним кліком по файлу <code>terraform-course.html</code>.</p>
+</footer>
+
+<script>
+function checkQuiz(btn){
+  var quiz = btn.closest('[data-quiz]');
+  var questions = quiz.querySelectorAll('.q');
+  var total = questions.length, correct = 0;
+  questions.forEach(function(q){
+    var labels = q.querySelectorAll('label');
+    var right = false;
+    labels.forEach(function(l){
+      l.classList.remove('correct','wrong');
+      var input = l.querySelector('input');
+      var isCorrect = l.hasAttribute('data-correct');
+      if(isCorrect) l.classList.add('correct');
+      if(input.checked){
+        if(isCorrect){ right = true; }
+        else { l.classList.add('wrong'); }
+      }
+    });
+    if(right) correct++;
+    var ex = q.querySelector('.explain');
+    if(ex) ex.style.display = 'block';
+  });
+  var score = quiz.querySelector('.score');
+  var pct = Math.round(correct/total*100);
+  score.textContent = 'Результат: ' + correct + ' / ' + total + ' (' + pct + '%)';
+  score.style.color = (correct===total) ? 'var(--accent2)' : (pct>=50 ? 'var(--warn)' : 'var(--bad)');
+}
+</script>
+</body>
+</html>
