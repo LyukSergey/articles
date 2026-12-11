@@ -97,6 +97,8 @@
     <li><a href="#t13">Модулі як інженерія + кілька середовищ</a></li>
     <li><a href="#t14"><b>Тестування Terraform (4 рівні)</b></a></li>
     <li><a href="#t15">CI/CD, безпека й policy-as-code</a></li>
+    <li><a href="#t16">Helm-провайдер: ставимо чарти через Terraform</a></li>
+    <li><a href="#t17"><b>Два середовища end-to-end (dev + prod) у Minikube</b></a></li>
     <li><a href="#lab"><b>Практика: піднімаємо застосунок у Kubernetes через Terraform</b></a></li>
   </ol>
 </nav>
@@ -1588,6 +1590,275 @@ apply:
       <label><input type="radio" name="q15_4"> apply → plan → validate</label>
       <label><input type="radio" name="q15_4"> лише apply на кожен push</label>
       <div class="explain">Спершу дешеві перевірки, тоді plan для огляду в PR, і apply лише після схвалення.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 16 ───────────────────────── -->
+<section class="topic" id="t16">
+  <h2 class="tt">16. Helm-провайдер: ставимо чарти через Terraform</h2>
+  <span class="tag">helm · сторонні застосунки</span>
+
+  <p>Писати власний HCL-ресурс на кожен об'єкт — ок для <i>свого</i> застосунку. Але Vault, ELK, Grafana,
+  Ingress-контролер — це десятки об'єктів кожен. Їх не описують вручну: ставлять готовим <b>Helm-чартом</b>.
+  А щоб Terraform керував цим з одного місця (план, стан, змінні) — є <b>Helm-провайдер</b> і ресурс
+  <code>helm_release</code>.</p>
+
+  <div class="terms">
+    <span class="term"><b>Helm</b> — «пакетний менеджер» для Kubernetes. Пакет називається <i>chart</i>:
+      це готовий набір шаблонів маніфестів із параметрами.</span>
+    <span class="term"><b>Chart (чарт)</b> — пакет Helm (напр. <code>bitnami/postgresql</code>,
+      <code>grafana/grafana</code>). Містить усі потрібні об'єкти; ти лише передаєш значення.</span>
+    <span class="term"><b>Repository (репозиторій)</b> — джерело чартів (URL), напр.
+      <code>https://charts.bitnami.com/bitnami</code>.</span>
+    <span class="term"><b><code>helm_release</code></b> — ресурс Terraform, що встановлює чарт у кластер. Один
+      <code>helm_release</code> = одна інсталяція чарта (release).</span>
+    <span class="term"><b>values / set</b> — параметри, що перевизначають дефолти чарта (кількість реплік,
+      образ, паролі). Можна передати як inline-значення або цілий <code>values.yaml</code>.</span>
+  </div>
+
+  <div class="warnbox"><b>Увага на версію провайдера — тут реальна пастка 2025 року.</b> У Helm-провайдері
+  <b>v3.0.0</b> (вийшов 18 червня 2025) <u>змінився синтаксис</u>: окремі блоки <code>set { }</code> стали
+  атрибутом-списком <code>set = [ { ... } ]</code>, а в конфігурації провайдера блок
+  <code>kubernetes { }</code> став атрибутом <code>kubernetes = { }</code>. Нижче — <b>актуальний
+  v3-синтаксис</b>. Якщо бачиш у старих прикладах блоки без <code>=</code> і без <code>[ ]</code> — це v2;
+  або онови код під v3, або запінь версію <code>~&gt; 2.17</code>, щоб лишитись на старому синтаксисі.</span></div>
+
+  <h3>Налаштування провайдера (v3-синтаксис)</h3>
+  <pre><code>terraform {
+  required_providers {
+    helm = {
+      source  = "hashicorp/helm"
+      version = "~> 3.0"               <span class="cmt"># v3 — новий синтаксис set/kubernetes</span>
+    }
+  }
+}
+
+provider "helm" {
+  kubernetes = {                       <span class="cmt"># v3: АТРИБУТ (=), не блок!</span>
+    config_path = "~/.kube/config"
+  }
+}</code></pre>
+
+  <h3>Приклад: ставимо Grafana чартом</h3>
+  <pre><code>resource "helm_release" "grafana" {
+  name             = "grafana"
+  repository       = "https://grafana.github.io/helm-charts"
+  chart            = "grafana"
+  version          = "8.5.1"           <span class="cmt"># ЗАВЖДИ пінь версію чарта</span>
+  namespace        = "monitoring"
+  create_namespace = true              <span class="cmt"># створити namespace, якщо нема</span>
+
+  set = [                              <span class="cmt"># v3: список об'єктів, НЕ окремі блоки</span>
+    {
+      name  = "adminPassword"
+      value = var.grafana_admin_password
+    },
+    {
+      name  = "persistence.enabled"
+      value = "true"
+    }
+  ]
+}</code></pre>
+
+  <div class="note">Чому <code>helm_release</code>, а не <code>helm install</code> у терміналі: Terraform
+  тримає release у <i>стані</i>, показує зміни в <code>plan</code>, керує версією чарта декларативно й
+  прибирає його <code>destroy</code>-єм разом з рештою інфраструктури. Для сторонніх застосунків
+  (Vault/ELK/Grafana) це найшвидший спосіб — не описувати їхні десятки об'єктів руками.</div>
+
+  <div class="note">Коли НЕ Helm через Terraform: якщо застосунки котиш через GitOps (Argo CD/Flux), то
+  Terraform піднімає інфраструктуру й сам Argo CD, а чарти застосунків уже котить Argo. Поєднання Terraform
+  + Helm-провайдер зручне саме для <i>платформних</i> компонентів кластера.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 16</h4>
+    <div class="q">
+      <p class="qt">1. Навіщо <code>helm_release</code>, а не власні kubernetes_*-ресурси для Vault/Grafana?</p>
+      <label data-correct><input type="radio" name="q16_1"> Чарт містить десятки об'єктів; описувати їх вручну — величезний HCL, а helm_release ставить усе одразу</label>
+      <label><input type="radio" name="q16_1"> helm_release швидше за kubernetes_namespace</label>
+      <label><input type="radio" name="q16_1"> Це єдиний спосіб створити namespace</label>
+      <div class="explain">Helm-чарт — готовий пакет. Terraform лише передає values; не треба описувати кожен об'єкт застосунку.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. У Helm-провайдері v3 як тепер задають параметри замість блоків <code>set {}</code>?</p>
+      <label data-correct><input type="radio" name="q16_2"> Атрибутом-списком: set = [ { name = ..., value = ... } ]</label>
+      <label><input type="radio" name="q16_2"> set { } так само, як у v2</label>
+      <label><input type="radio" name="q16_2"> set не підтримується</label>
+      <div class="explain">v3.0.0 (06.2025) змінив синтаксис: set/kubernetes стали атрибутами (<code>= [...]</code> / <code>= {...}</code>), а не блоками.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Що зробити, щоб лишитися на старому синтаксисі блоків <code>set {}</code>?</p>
+      <label data-correct><input type="radio" name="q16_3"> Запінити версію провайдера ~> 2.17</label>
+      <label><input type="radio" name="q16_3"> Нічого, синтаксис не змінювався</label>
+      <label><input type="radio" name="q16_3"> Видалити required_providers</label>
+      <div class="explain">Pinning <code>~> 2.17</code> тримає v2 зі старим синтаксисом; але рекомендовано мігрувати на v3.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Чому в <code>helm_release</code> завжди вказують <code>version</code> чарта?</p>
+      <label data-correct><input type="radio" name="q16_4"> Щоб оновлення чарта не прилетіло несподівано й не зламало реліз (як і з провайдерами)</label>
+      <label><input type="radio" name="q16_4"> Це косметика</label>
+      <label><input type="radio" name="q16_4"> Без version чарт не знайдеться</label>
+      <div class="explain">Та сама логіка, що з pinning провайдерів/модулів: відтворюваність і захист від ламких оновлень.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 17 ───────────────────────── -->
+<section class="topic" id="t17">
+  <h2 class="tt">17. Два середовища end-to-end (dev + prod) у Minikube</h2>
+  <span class="tag">dev/prod · end-to-end</span>
+
+  <p>Тема 13 дала теорію «workspaces vs окремі теки». Тут — конкретна робоча схема саме під твій кейс:
+  <b>один модуль застосунку, два середовища dev і prod</b>, з різними параметрами й <b>ізольованим станом</b>.
+  Локально обидва живуть в одному Minikube, розділені namespace'ами.</p>
+
+  <div class="terms">
+    <span class="term"><b>Спільний модуль</b> — <code>modules/app</code>: опис застосунку (namespace,
+      Deployment, Service, ConfigMap) <i>один раз</i>, параметризований змінними.</span>
+    <span class="term"><b>Тека середовища</b> — <code>envs/dev</code> і <code>envs/prod</code>: кожна
+      викликає спільний модуль зі <i>своїми</i> значеннями й має <i>власний</i> стан. Повна ізоляція.</span>
+    <span class="term"><b><code>-var-file</code></b> — прапорець, що передає конкретний файл змінних:
+      <code>terraform apply -var-file="prod.tfvars"</code>. Так одна конфігурація обслуговує різні середовища.</span>
+    <span class="term"><b>Ізольований стан</b> — у dev і prod <i>окремий</i> backend/файл стану, тож apply у
+      dev фізично не чіпає prod. Головний запобіжник від «випадково зніс прод».</span>
+  </div>
+
+  <h3>Структура проєкту</h3>
+  <pre><code>.
+├── modules/
+│   └── app/
+│       ├── main.tf          <span class="cmt"># namespace + deployment + service + configmap</span>
+│       ├── variables.tf     <span class="cmt"># контракт: environment, replicas, image, namespace</span>
+│       └── outputs.tf
+└── envs/
+    ├── dev/
+    │   ├── main.tf          <span class="cmt"># викликає ../../modules/app</span>
+    │   ├── providers.tf     <span class="cmt"># kubernetes provider -> context minikube</span>
+    │   ├── backend.tf       <span class="cmt"># свій стан (локальний або окремий ключ)</span>
+    │   └── dev.tfvars       <span class="cmt"># replicas=1, image=:dev, namespace=app-dev</span>
+    └── prod/
+        ├── main.tf
+        ├── providers.tf
+        ├── backend.tf       <span class="cmt"># ОКРЕМИЙ стан від dev</span>
+        └── prod.tfvars      <span class="cmt"># replicas=4, image=:v1, namespace=app-prod</span></code></pre>
+
+  <h3>Спільний модуль (фрагмент)</h3>
+  <pre><code><span class="cmt"># modules/app/variables.tf — контракт модуля</span>
+variable "environment" {
+  type = string
+  validation {
+    condition     = contains(["dev", "prod"], var.environment)
+    error_message = "environment має бути dev або prod."
+  }
+}
+variable "namespace" { type = string }
+variable "replicas" {
+  type    = number
+  default = 1
+}
+variable "image" { type = string }
+
+<span class="cmt"># modules/app/main.tf — опис застосунку (один раз, параметризований)</span>
+resource "kubernetes_namespace" "ns" {
+  metadata { name = var.namespace }
+}
+resource "kubernetes_deployment" "app" {
+  metadata {
+    name      = "app"
+    namespace = kubernetes_namespace.ns.metadata[0].name
+  }
+  spec {
+    replicas = var.replicas
+    selector { match_labels = { app = "app" } }
+    template {
+      metadata { labels = { app = "app" } }
+      spec {
+        container {
+          name  = "app"
+          image = var.image
+        }
+      }
+    }
+  }
+}</code></pre>
+
+  <h3>Тека середовища (dev)</h3>
+  <pre><code><span class="cmt"># envs/dev/main.tf</span>
+module "app" {
+  source      = "../../modules/app"
+  environment = "dev"
+  namespace   = "app-dev"
+  replicas    = 1
+  image       = "myapp:dev"
+}
+
+<span class="cmt"># envs/prod/main.tf — той самий модуль, інші значення</span>
+module "app" {
+  source      = "../../modules/app"
+  environment = "prod"
+  namespace   = "app-prod"
+  replicas    = 4
+  image       = "myapp:v1"
+}</code></pre>
+
+  <h3>Робочий цикл для двох середовищ</h3>
+  <pre><code><span class="cmt"># dev — у своїй теці, свій стан:</span>
+cd envs/dev
+terraform init
+terraform apply          <span class="cmt"># підніме app-dev з 1 реплікою</span>
+
+<span class="cmt"># prod — ОКРЕМА тека, ОКРЕМИЙ стан:</span>
+cd ../prod
+terraform init
+terraform plan           <span class="cmt"># уважно читаємо план перед prod!</span>
+terraform apply          <span class="cmt"># підніме app-prod з 4 репліками</span>
+
+kubectl get pods -n app-dev     <span class="cmt"># 1 Pod</span>
+kubectl get pods -n app-prod    <span class="cmt"># 4 Pod'и</span></code></pre>
+
+  <div class="warnbox">Чому саме окремі теки, а не один workspace на обидва: якщо dev і prod ділять код і
+  стан, легко в <code>prod</code>-контексті випадково застосувати dev-зміни. Окремі теки з окремим станом
+  роблять таку помилку фізично неможливою — ти <i>мусиш</i> зайти в <code>envs/prod</code>, щоб чіпати prod.
+  Для prod це вагомий аргумент.</div>
+
+  <div class="note">Де тут альтернатива з <code>-var-file</code>: якщо не хочеш дублювати <code>main.tf</code>
+  у двох теках, можна тримати одну конфігурацію й одну теку, а середовища розрізняти файлами
+  (<code>terraform apply -var-file="prod.tfvars"</code>) + окремими backend-ключами. Простіше в коді, але
+  слабша ізоляція стану. Для навчання — ок, для prod частіше обирають окремі теки.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 17</h4>
+    <div class="q">
+      <p class="qt">1. Як організувати dev і prod з мінімумом дублювання коду?</p>
+      <label data-correct><input type="radio" name="q17_1"> Спільний модуль modules/app + дві теки envs/dev і envs/prod, що викликають його з різними значеннями</label>
+      <label><input type="radio" name="q17_1"> Скопіювати весь код двічі</label>
+      <label><input type="radio" name="q17_1"> Один файл на все</label>
+      <div class="explain">Модуль описує застосунок один раз; теки середовищ лише передають свої параметри.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Чому для prod обирають ОКРЕМИЙ стан від dev?</p>
+      <label data-correct><input type="radio" name="q17_2"> Щоб apply у dev фізично не міг зачепити prod</label>
+      <label><input type="radio" name="q17_2"> Щоб prod працював швидше</label>
+      <label><input type="radio" name="q17_2"> Спільний стан неможливий технічно</label>
+      <div class="explain">Ізольований стан = головний запобіжник від випадкового знищення/зміни prod з dev-контексту.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Як передати конкретний файл змінних для prod?</p>
+      <label data-correct><input type="radio" name="q17_3"> terraform apply -var-file="prod.tfvars"</label>
+      <label><input type="radio" name="q17_3"> terraform apply --env prod</label>
+      <label><input type="radio" name="q17_3"> terraform prod apply</label>
+      <div class="explain"><code>-var-file</code> підставляє потрібний набір значень; <code>terraform.tfvars</code> підхоплюється автоматично.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Локально dev і prod у одному Minikube розділяють чим?</p>
+      <label data-correct><input type="radio" name="q17_4"> Namespace'ами (app-dev / app-prod)</label>
+      <label><input type="radio" name="q17_4"> Різними фізичними серверами</label>
+      <label><input type="radio" name="q17_4"> Нічим, вони спільні</label>
+      <div class="explain">Minikube — один вузол; середовища ізолюють namespace'ами (або окремими профілями minikube -p).</div>
     </div>
     <button onclick="checkQuiz(this)">Перевірити</button>
     <div class="score"></div>
