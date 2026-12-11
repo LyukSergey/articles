@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubernetes з нуля — навчальний курс (укр.)</title>
+<style>
+  :root{
+    --bg:#0f1420; --panel:#161c2b; --panel2:#1d2535; --ink:#e7ecf5; --muted:#9aa7bd;
+    --accent:#4f8cff; --accent2:#36c08f; --warn:#ffb020; --code:#0b0f18; --line:#28344a;
+    --ok:#1f8a5b; --bad:#b03a3a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.65 -apple-system,"Segoe UI",Roboto,Ubuntu,"Helvetica Neue",Arial,sans-serif}
+  header{padding:38px 22px 26px;background:linear-gradient(180deg,#141b2c,#0f1420);
+    border-bottom:1px solid var(--line)}
+  .wrap{max-width:900px;margin:0 auto;padding:0 20px}
+  h1{margin:0 0 6px;font-size:30px;letter-spacing:.2px}
+  header p{color:var(--muted);margin:4px 0}
+  nav.toc{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:16px 20px;margin:26px auto}
+  nav.toc h2{font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:0 0 10px}
+  nav.toc ol{margin:0;padding-left:22px}
+  nav.toc a{color:var(--accent);text-decoration:none}
+  nav.toc a:hover{text-decoration:underline}
+  section.topic{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:26px 28px;margin:26px auto}
+  h2.tt{font-size:23px;margin:0 0 4px;color:#fff}
+  .tag{display:inline-block;font-size:12px;color:var(--accent2);border:1px solid var(--accent2);
+    border-radius:20px;padding:1px 10px;margin-bottom:14px}
+  h3{font-size:17px;margin:24px 0 8px;color:#cdd8ef;border-left:3px solid var(--accent);padding-left:10px}
+  p{margin:10px 0}
+  .terms{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:4px 2px;margin:12px 0}
+  .terms .term{display:block;padding:9px 16px;border-bottom:1px solid var(--line)}
+  .terms .term:last-child{border-bottom:none}
+  .terms b{color:var(--accent2)}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+    overflow:auto;margin:12px 0}
+  code{font-family:"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;font-size:14px}
+  pre code{color:#d6e2ff}
+  p code,li code,.term code{background:#0b0f18;border:1px solid var(--line);border-radius:5px;
+    padding:1px 6px;color:#9fd0ff}
+  .cmt{color:#6f7f9e}
+  .note{background:#13261e;border:1px solid #1f6b4a;border-radius:10px;padding:12px 16px;margin:14px 0}
+  .warnbox{background:#2a2413;border:1px solid #6b5a1f;border-radius:10px;padding:12px 16px;margin:14px 0}
+  ul{margin:10px 0;padding-left:22px}
+  li{margin:5px 0}
+  /* quiz */
+  .quiz{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:22px 0}
+  .quiz h4{margin:0 0 4px;font-size:16px;color:var(--warn)}
+  .quiz .q{margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:10px;background:#141a28}
+  .quiz .q p.qt{margin:0 0 10px;font-weight:600}
+  .quiz label{display:block;padding:8px 12px;margin:5px 0;border:1px solid var(--line);border-radius:8px;
+    cursor:pointer;transition:.12s}
+  .quiz label:hover{border-color:var(--accent)}
+  .quiz label.correct{background:#12301f;border-color:var(--ok)}
+  .quiz label.wrong{background:#301414;border-color:var(--bad)}
+  .quiz input{margin-right:9px}
+  .quiz .explain{display:none;margin-top:10px;padding:10px 14px;border-left:3px solid var(--accent2);
+    background:#10271d;border-radius:6px;font-size:14px;color:#cfe8dd}
+  .quiz button{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:9px 18px;
+    font-size:14px;cursor:pointer;margin-top:8px}
+  .quiz button:hover{filter:brightness(1.1)}
+  .quiz .score{margin-top:12px;font-weight:600}
+  footer{color:var(--muted);text-align:center;padding:30px 20px;border-top:1px solid var(--line);font-size:14px}
+  footer a{color:var(--accent)}
+  .back{color:var(--muted);font-size:13px;text-decoration:none}
+  .back:hover{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Kubernetes з нуля</h1>
+    <p>Практичний курс українською. Джерело фактів — офіційний туторіал «Kubernetes Basics» на kubernetes.io.</p>
+    <p>Після кожної теми — опитувальник із перевіркою й поясненнями. Усе працює офлайн: подвійний клік по файлу.</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+<nav class="toc">
+  <h2>Зміст</h2>
+  <ol>
+    <li><a href="#t0">Що таке Kubernetes і навіщо він</a></li>
+    <li><a href="#t1">Кластер: панель управління та вузли + Minikube</a></li>
+    <li><a href="#t2">Розгортання застосунку (Deployment)</a></li>
+    <li><a href="#t3">Дослідження застосунку (Pod і Node)</a></li>
+    <li><a href="#t4">Відкриття доступу ззовні (Service)</a></li>
+    <li><a href="#t5">Масштабування (replicas і ReplicaSet)</a></li>
+    <li><a href="#t6">Оновлення без простою (rolling update) і відкат</a></li>
+    <li><a href="#t7">Namespace — ізоляція ресурсів</a></li>
+    <li><a href="#t8">ConfigMap — конфігурація окремо від образу</a></li>
+    <li><a href="#t9">Secret — чутливі дані (і чому це не шифрування)</a></li>
+    <li><a href="#t10">Ingress — HTTP/HTTPS-маршрутизація ззовні</a></li>
+    <li><a href="#lab"><b>Практика: розгортаємо власний застосунок вручну</b></a></li>
+  </ol>
+</nav>
+
+<!-- ───────────────────────── TOPIC 0 ───────────────────────── -->
+<section class="topic" id="t0">
+  <h2 class="tt">0. Що таке Kubernetes і навіщо він</h2>
+  <span class="tag">основа</span>
+
+  <p>Уяви, що в тебе не один сервер, а десятки машин, і на них треба тримати десятки копій застосунку
+  в контейнерах. Вручну стежити, щоб усе було запущене, перезапускати те, що впало, рівномірно розкидати
+  навантаження — нереально. Kubernetes (скорочено <code>k8s</code>) робить це за тебе.</p>
+
+  <p>Головна ідея проста: ти <b>не командуєш покроково</b> («запусти контейнер тут, потім там»). Ти
+  <b>описуєш кінцевий стан</b> («хочу 3 копії цього застосунку, щоб вони завжди працювали»), а Kubernetes
+  сам тримає цей стан. Якщо копія впала — він підніме нову. Це називають декларативним підходом.</p>
+
+  <div class="terms">
+    <span class="term"><b>Контейнер</b> — запакований застосунок разом з усім, що йому треба для запуску
+      (код, бібліотеки, налаштування). Запускається однаково на будь-якій машині.</span>
+    <span class="term"><b>Оркестрація</b> — автоматичне керування багатьма контейнерами на багатьох машинах:
+      запуск, перезапуск, розподіл, масштабування. Саме це й робить Kubernetes.</span>
+    <span class="term"><b>Декларативний підхід</b> — ти описуєш <i>що хочеш отримати</i> (бажаний стан),
+      а не <i>які команди виконати</i>. Протилежність — імперативний підхід (ручні команди по кроках).</span>
+    <span class="term"><b>Бажаний стан (desired state)</b> — те, як система має виглядати за твоїм описом
+      (напр. «3 копії застосунку»).</span>
+    <span class="term"><b>Фактичний стан (current state)</b> — те, як система виглядає насправді в цю мить
+      (напр. «зараз живі лише 2 копії»).</span>
+    <span class="term"><b>Самовідновлення (self-healing)</b> — Kubernetes безперервно порівнює бажаний і
+      фактичний стан і сам усуває різницю (підніме третю копію, яка впала).</span>
+  </div>
+
+  <h3>Чому це важливо на співбесіді й у проді</h3>
+  <p>Ключова відмінність Kubernetes від старих скриптів встановлення: старий скрипт один раз щось
+  запускав і на цьому все — якщо машина падала, застосунок просто зникав. Kubernetes натомість
+  <b>постійно стежить</b> за станом і відновлює його сам. Це і є вбудоване самовідновлення.</p>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 0</h4>
+    <div class="q">
+      <p class="qt">1. Що означає «декларативний підхід» у Kubernetes?</p>
+      <label><input type="radio" name="q0_1"> Ти по кроках вводиш команди запуску контейнерів</label>
+      <label data-correct><input type="radio" name="q0_1"> Ти описуєш бажаний кінцевий стан, а Kubernetes сам його тримає</label>
+      <label><input type="radio" name="q0_1"> Ти пишеш bash-скрипт, який виконується один раз</label>
+      <div class="explain">Декларативно = «ось який стан я хочу». Покрокові команди — це імперативний підхід.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Застосунок у кластері впав через збій машини. Що зробить Kubernetes?</p>
+      <label data-correct><input type="radio" name="q0_2"> Сам помітить різницю між бажаним і фактичним станом і підніме нову копію</label>
+      <label><input type="radio" name="q0_2"> Нічого, поки ти не перезапустиш вручну</label>
+      <label><input type="radio" name="q0_2"> Вимкне весь кластер</label>
+      <div class="explain">Це і є самовідновлення (self-healing): фактичний стан відхилився від бажаного — система його повертає.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Що таке контейнер?</p>
+      <label><input type="radio" name="q0_3"> Фізичний сервер</label>
+      <label data-correct><input type="radio" name="q0_3"> Запакований застосунок з усім потрібним для запуску, однаковий на будь-якій машині</label>
+      <label><input type="radio" name="q0_3"> База даних</label>
+      <div class="explain">Контейнер ізолює застосунок разом із залежностями, тому поводиться однаково будь-де.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 1 ───────────────────────── -->
+<section class="topic" id="t1">
+  <h2 class="tt">1. Кластер: панель управління та вузли + Minikube</h2>
+  <span class="tag">архітектура · локальний запуск</span>
+
+  <p>Kubernetes керує <b>кластером</b> — групою комп'ютерів, з'єднаних так, щоб працювати як одне ціле.
+  Завдяки абстракціям Kubernetes ти розгортаєш застосунки в кластер, не прив'язуючись до конкретної машини:
+  куди саме його поставити — вирішує сам Kubernetes.</p>
+
+  <p>Кластер складається з двох типів ресурсів:</p>
+
+  <div class="terms">
+    <span class="term"><b>Панель управління (Control Plane)</b> — «мозок» кластера. Координує все:
+      що запустити, де запустити, стежить за станом усіх об'єктів. Приймає твої команди.</span>
+    <span class="term"><b>Вузол (Node)</b> — машина (фізична або віртуальна), на якій реально працюють
+      контейнеризовані застосунки. Кожен вузол виконує роботу, яку йому доручила панель управління.</span>
+    <span class="term"><b>kubelet</b> — агент, що запущений на <i>кожному</i> вузлі. Відповідає за зв'язок
+      вузла з панеллю управління: звітує про стан вузла й керує контейнерами на ньому.</span>
+    <span class="term"><b>Minikube</b> — інструмент, що піднімає одновузловий кластер Kubernetes прямо на
+      твоєму комп'ютері. Легкий, ставиться й запускається локально — ідеально, щоб вчитися й тестувати.</span>
+  </div>
+
+  <h3>Як вони взаємодіють</h3>
+  <ul>
+    <li>Панель управління координує дії всього кластера.</li>
+    <li>Вузли повідомляють панелі управління про свій стан — через <code>kubelet</code>.</li>
+    <li>Панель управління розподіляє роботу (контейнеризовані застосунки) між вузлами.</li>
+    <li>Кожен вузол виконує те, що йому призначили.</li>
+  </ul>
+
+  <pre><code>        ┌──────────────────────────────┐
+        │     Панель управління        │   <span class="cmt"># приймає твої команди, вирішує де що запускати</span>
+        │     (Control Plane)          │
+        └──────────────┬───────────────┘
+                       │  керує / отримує стан
+        ┌──────────────┴───────────────┐
+        ▼              ▼                ▼
+   ┌─────────┐    ┌─────────┐     ┌─────────┐
+   │ Вузол 1 │    │ Вузол 2 │     │ Вузол N │   <span class="cmt"># тут крутяться застосунки</span>
+   │ kubelet │    │ kubelet │     │ kubelet │   <span class="cmt"># агент зв'язку з панеллю управління</span>
+   └─────────┘    └─────────┘     └─────────┘</code></pre>
+
+  <h3>Як розгорнути локально (Minikube) — покроково</h3>
+  <p>Щоб вчитися, не потрібна хмара — досить одної машини. Нам треба дві речі:
+  <code>minikube</code> (піднімає кластер) і <code>kubectl</code> (інструмент командного рядка для
+  спілкування з кластером).</p>
+
+  <div class="terms">
+    <span class="term"><b>kubectl</b> — консольна утиліта, якою ти даєш команди кластеру
+      (створити застосунок, подивитися стан, масштабувати тощо). Усі приклади нижче — через неї.</span>
+  </div>
+
+  <pre><code><span class="cmt"># macOS (через Homebrew):</span>
+brew install minikube kubectl
+
+<span class="cmt"># Linux: завантажити бінарники (приклад для minikube):</span>
+curl -LO https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64
+sudo install minikube-linux-amd64 /usr/local/bin/minikube
+
+<span class="cmt"># 1) Запустити локальний кластер (підніме одновузловий Kubernetes):</span>
+minikube start
+
+<span class="cmt"># 2) Перевірити, що кластер живий і kubectl до нього підключений:</span>
+kubectl cluster-info          <span class="cmt"># адреса панелі управління</span>
+kubectl get nodes             <span class="cmt"># має бути 1 вузол у статусі Ready</span>
+
+<span class="cmt"># Коли закінчив — зупинити (стан збережеться) або видалити кластер:</span>
+minikube stop
+minikube delete</code></pre>
+
+  <div class="note">Перевірка, що все готово: <code>kubectl get nodes</code> показує один вузол зі статусом
+  <code>Ready</code>. Якщо так — можна переходити до розгортання застосунку.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 1</h4>
+    <div class="q">
+      <p class="qt">1. За що відповідає панель управління (Control Plane)?</p>
+      <label><input type="radio" name="q1_1"> Безпосередньо запускає контейнери застосунку</label>
+      <label data-correct><input type="radio" name="q1_1"> Координує кластер: вирішує що і де запустити, стежить за станом об'єктів</label>
+      <label><input type="radio" name="q1_1"> Зберігає логи застосунків</label>
+      <div class="explain">Панель управління — «мозок»: координує й керує. Самі контейнери працюють на вузлах.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Що таке kubelet?</p>
+      <label><input type="radio" name="q1_2"> Хмарний балансувальник навантаження</label>
+      <label data-correct><input type="radio" name="q1_2"> Агент на кожному вузлі, що забезпечує зв'язок вузла з панеллю управління</label>
+      <label><input type="radio" name="q1_2"> База даних кластера</label>
+      <div class="explain">kubelet живе на кожному вузлі, звітує про стан і керує контейнерами на цьому вузлі.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Навіщо потрібен Minikube?</p>
+      <label data-correct><input type="radio" name="q1_3"> Підняти одновузловий кластер Kubernetes локально на своєму комп'ютері</label>
+      <label><input type="radio" name="q1_3"> Це мова програмування для контейнерів</label>
+      <label><input type="radio" name="q1_3"> Це обов'язковий компонент продакшн-кластера</label>
+      <div class="explain">Minikube — локальний навчальний/тестовий кластер на одній машині, не для продакшну.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Якою командою перевірити, що вузол у кластері готовий?</p>
+      <label><input type="radio" name="q1_4"> minikube delete</label>
+      <label data-correct><input type="radio" name="q1_4"> kubectl get nodes</label>
+      <label><input type="radio" name="q1_4"> kubectl logs</label>
+      <div class="explain"><code>kubectl get nodes</code> показує вузли та їхній статус (шукаємо <code>Ready</code>).</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 2 ───────────────────────── -->
+<section class="topic" id="t2">
+  <h2 class="tt">2. Розгортання застосунку (Deployment)</h2>
+  <span class="tag">deployment · самовідновлення</span>
+
+  <p>Кластер є — тепер запустимо в ньому застосунок. Робимо це не напряму, а через об'єкт <b>Deployment</b>.
+  Ти кажеш Kubernetes: «ось образ контейнера, запусти його». Deployment бере це на себе: створює екземпляри
+  застосунку й <b>далі сам стежить</b>, щоб вони жили.</p>
+
+  <div class="terms">
+    <span class="term"><b>Deployment (розгортання)</b> — об'єкт Kubernetes, який описує, як створювати й
+      оновлювати екземпляри твого застосунку. Саме йому ти довіряєш запуск.</span>
+    <span class="term"><b>Контролер Deployment (Deployment Controller)</b> — фонова логіка, що
+      <i>безперервно стежить</i> за екземплярами. Якщо вузол, де працював екземпляр, вимкнувся або
+      видалений — контролер створює заміну на іншому вузлі. Це і є вбудоване самовідновлення.</span>
+    <span class="term"><b>Образ (image)</b> — готовий шаблон контейнера (напр. <code>nginx</code>), з якого
+      Kubernetes піднімає живі екземпляри.</span>
+    <span class="term"><b>Pod</b> — найменша одиниця, у якій реально запускається твій контейнер
+      (детально — у темі 3). Deployment створює застосунок саме у вигляді Pod'ів.</span>
+  </div>
+
+  <h3>Що відбувається при розгортанні — по кроках</h3>
+  <ul>
+    <li>Ти створюєш об'єкт Deployment (однією командою).</li>
+    <li>Панель управління планує, на яких вузлах запустити екземпляри.</li>
+    <li>Екземпляри розміщуються на вузлах кластера.</li>
+    <li>Контролер Deployment постійно моніторить їхній стан.</li>
+    <li>Якщо екземпляр або вузол впав — екземпляр автоматично створюється наново на іншому вузлі.</li>
+  </ul>
+
+  <h3>Приклад: розгортаємо застосунок</h3>
+  <pre><code><span class="cmt"># Створити Deployment з навчального образу kubernetes-bootcamp:</span>
+kubectl create deployment kubernetes-bootcamp \
+  --image=gcr.io/google-samples/kubernetes-bootcamp:v1
+<span class="cmt"># kubernetes-bootcamp — ім'я Deployment (як хочемо його називати)</span>
+<span class="cmt"># --image=...          — образ контейнера, який треба запустити</span>
+
+<span class="cmt"># Подивитися список Deployment'ів і їхній стан:</span>
+kubectl get deployments
+<span class="cmt"># READY 1/1 означає: 1 екземпляр готовий з 1 бажаного</span></code></pre>
+
+  <h3>Перевіримо самовідновлення на практиці</h3>
+  <pre><code><span class="cmt"># Подивимось, який Pod створив Deployment:</span>
+kubectl get pods
+<span class="cmt"># NAME                                  READY   STATUS    ...</span>
+<span class="cmt"># kubernetes-bootcamp-xxxxxxxxx-yyyyy   1/1     Running   ...</span>
+
+<span class="cmt"># "Зламаємо" фактичний стан — видалимо Pod вручну:</span>
+kubectl delete pod kubernetes-bootcamp-xxxxxxxxx-yyyyy
+
+<span class="cmt"># Знову дивимось — за мить з'явиться НОВИЙ Pod замість видаленого:</span>
+kubectl get pods
+<span class="cmt"># контролер помітив, що екземплярів менше за бажане, і створив заміну</span></code></pre>
+
+  <div class="note">Головне відчуй різницю: ти не «перезапускав застосунок». Ти просто описав, що хочеш
+  бачити його запущеним, — а контролер сам повертає систему до цього стану.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 2</h4>
+    <div class="q">
+      <p class="qt">1. Для чого потрібен об'єкт Deployment?</p>
+      <label data-correct><input type="radio" name="q2_1"> Описати, як створювати й оновлювати екземпляри застосунку</label>
+      <label><input type="radio" name="q2_1"> Зберігати мережеві налаштування кластера</label>
+      <label><input type="radio" name="q2_1"> Замінити собою панель управління</label>
+      <div class="explain">Deployment відповідає за створення й оновлення екземплярів твого застосунку.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Вузол, на якому працював екземпляр, вимкнувся. Що зробить контролер Deployment?</p>
+      <label><input type="radio" name="q2_2"> Нічого — екземпляр втрачено назавжди</label>
+      <label data-correct><input type="radio" name="q2_2"> Створить новий екземпляр на іншому вузлі кластера</label>
+      <label><input type="radio" name="q2_2"> Вимкне решту вузлів</label>
+      <div class="explain">Контролер безперервно стежить і замінює втрачені екземпляри — це самовідновлення.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Якою командою створити Deployment із образу?</p>
+      <label><input type="radio" name="q2_3"> kubectl get deployments</label>
+      <label data-correct><input type="radio" name="q2_3"> kubectl create deployment &lt;ім'я&gt; --image=&lt;образ&gt;</label>
+      <label><input type="radio" name="q2_3"> kubectl delete pod</label>
+      <div class="explain"><code>kubectl create deployment</code> з прапорцем <code>--image</code> задає образ контейнера.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 3 ───────────────────────── -->
+<section class="topic" id="t3">
+  <h2 class="tt">3. Дослідження застосунку (Pod і Node)</h2>
+  <span class="tag">pod · node · діагностика</span>
+
+  <p>Коли ти створив Deployment, він насправді створив <b>Pod'и</b>, а ті лягли на <b>вузли</b>.
+  Розберімо ці дві сутності — на співбесіді це питають майже завжди.</p>
+
+  <div class="terms">
+    <span class="term"><b>Pod</b> — найменша одиниця, якою оперує Kubernetes. Це група з <i>одного або
+      кількох</i> контейнерів, які тісно пов'язані й завжди запускаються разом на одному вузлі.</span>
+    <span class="term"><b>Спільна IP-адреса</b> — усі контейнери в одному Pod мають одну IP-адресу й спільний
+      простір портів. Усередині Pod вони звертаються один до одного як <code>localhost</code>.</span>
+    <span class="term"><b>Спільне сховище (Volumes)</b> — контейнери одного Pod можуть мати спільні
+      томи для обміну даними.</span>
+    <span class="term"><b>Вузол (Node)</b> — робоча машина, на якій працюють Pod'и. На одному вузлі може
+      бути багато Pod'ів. Панель управління сама вирішує, на який вузол покласти Pod (за наявними ресурсами).</span>
+    <span class="term"><b>Container runtime (середовище виконання контейнерів)</b> — компонент на вузлі
+      (напр. <code>containerd</code>), що завантажує образи й запускає контейнери. Працює поряд з <code>kubelet</code>.</span>
+  </div>
+
+  <h3>Як це пов'язано</h3>
+  <pre><code>   Вузол (Node)
+   ┌─────────────────────────────────────────────┐
+   │  kubelet            container runtime         │  <span class="cmt"># службові компоненти вузла</span>
+   │  ┌───────────────┐   ┌───────────────┐        │
+   │  │     Pod A      │   │     Pod B      │       │
+   │  │  [контейнер]   │   │ [контейнер]    │       │
+   │  │  спільна IP    │   │ [контейнер]    │       │  <span class="cmt"># у Pod може бути >1 контейнера</span>
+   │  │  спільні томи  │   │ спільна IP     │       │
+   │  └───────────────┘   └───────────────┘        │
+   └─────────────────────────────────────────────┘
+   Pod живе на вузлі до завершення або видалення.</code></pre>
+
+  <h3>Команди для дослідження застосунку</h3>
+  <pre><code><span class="cmt"># Список Pod'ів:</span>
+kubectl get pods
+
+<span class="cmt"># Детальна інформація про Pod: події, образ, вузол, статус:</span>
+kubectl describe pods
+
+<span class="cmt"># Логи застосунку з контейнера в Pod:</span>
+kubectl logs &lt;ім'я-pod&gt;
+
+<span class="cmt"># Виконати команду всередині контейнера (напр. показати змінні середовища):</span>
+kubectl exec &lt;ім'я-pod&gt; -- env
+
+<span class="cmt"># Зайти в інтерактивну оболонку контейнера:</span>
+kubectl exec -ti &lt;ім'я-pod&gt; -- bash</code></pre>
+
+  <h3>Зручний прийом: зберегти ім'я Pod у змінну</h3>
+  <pre><code><span class="cmt"># Імена Pod'ів випадкові, тому зручно витягти в змінну й далі підставляти $POD_NAME:</span>
+export POD_NAME="$(kubectl get pods -o go-template \
+  --template '{{range .items}}{{.metadata.name}}{{"\n"}}{{end}}')"
+echo "Ім'я Pod: $POD_NAME"
+
+kubectl logs "$POD_NAME"       <span class="cmt"># логи саме цього Pod</span>
+kubectl exec "$POD_NAME" -- env</code></pre>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 3</h4>
+    <div class="q">
+      <p class="qt">1. Що таке Pod?</p>
+      <label><input type="radio" name="q3_1"> Фізичний сервер у дата-центрі</label>
+      <label data-correct><input type="radio" name="q3_1"> Найменша одиниця Kubernetes — група з 1+ тісно пов'язаних контейнерів на одному вузлі</label>
+      <label><input type="radio" name="q3_1"> Команда командного рядка</label>
+      <div class="explain">Pod — атомарна одиниця; контейнери в ньому запускаються й живуть разом на одному вузлі.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Скільки IP-адрес мають два контейнери в одному Pod?</p>
+      <label data-correct><input type="radio" name="q3_2"> Одну спільну — вони звертаються один до одного як localhost</label>
+      <label><input type="radio" name="q3_2"> Дві різні, по одній на контейнер</label>
+      <label><input type="radio" name="q3_2"> Жодної</label>
+      <div class="explain">Контейнери одного Pod ділять IP-адресу й простір портів, тому бачать одне одного через localhost.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Що таке вузол (Node) і скільки Pod'ів на ньому може бути?</p>
+      <label><input type="radio" name="q3_3"> Це Pod; на ньому буває лише 1 контейнер</label>
+      <label data-correct><input type="radio" name="q3_3"> Робоча машина, на якій працюють Pod'и; їх може бути багато</label>
+      <label><input type="radio" name="q3_3"> Хмарний акаунт</label>
+      <div class="explain">Вузол — машина з kubelet і container runtime; на одному вузлі крутиться багато Pod'ів.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Якою командою подивитися логи застосунку в Pod?</p>
+      <label><input type="radio" name="q3_4"> kubectl get nodes</label>
+      <label data-correct><input type="radio" name="q3_4"> kubectl logs &lt;ім'я-pod&gt;</label>
+      <label><input type="radio" name="q3_4"> kubectl scale</label>
+      <div class="explain"><code>kubectl logs</code> друкує вивід контейнера; <code>describe</code> — події й метадані, <code>exec</code> — виконати команду всередині.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 4 ───────────────────────── -->
+<section class="topic" id="t4">
+  <h2 class="tt">4. Відкриття доступу ззовні (Service)</h2>
+  <span class="tag">service · labels · мережа</span>
+
+  <p>Проблема: Pod'и смертні. Вони вмирають, створюються нові — і щоразу з <b>новою IP-адресою</b>.
+  Якщо інший застосунок звертатиметься до Pod напряму за IP, то після першого ж перезапуску все зламається.
+  Крім того, IP Pod'а не видно ззовні кластера. Рішення — <b>Service</b>.</p>
+
+  <div class="terms">
+    <span class="term"><b>Service (сервіс)</b> — стабільна «вивіска» над набором Pod'ів. Дає постійну точку
+      доступу й сам балансує трафік між живими Pod'ами, навіть коли ті пересоздаються.</span>
+    <span class="term"><b>Label (мітка)</b> — пара ключ/значення, яку чіпляють на об'єкти
+      (напр. <code>app=web</code>, <code>version=v2</code>). Служить для їх групування й пошуку.</span>
+    <span class="term"><b>Label selector (селектор міток)</b> — правило, за яким Service знаходить «свої»
+      Pod'и (напр. «усі Pod'и з міткою <code>app=web</code>»). Так Service і прив'язується до Pod'ів.</span>
+  </div>
+
+  <h3>Чотири типи Service</h3>
+  <div class="terms">
+    <span class="term"><b>ClusterIP</b> (за замовчуванням) — Service доступний лише <i>всередині</i> кластера
+      за внутрішньою IP. Ззовні до нього не достукатися.</span>
+    <span class="term"><b>NodePort</b> — відкриває Service на одному й тому ж порту на кожному вузлі (через NAT).
+      Доступний ззовні як <code>IP-вузла:NodePort</code>. Надбудова над ClusterIP.</span>
+    <span class="term"><b>LoadBalancer</b> — створює зовнішній балансувальник у хмарі (якщо вона підтримує) і
+      дає Service фіксовану зовнішню IP. Надбудова над NodePort.</span>
+    <span class="term"><b>ExternalName</b> — не проксіює трафік, а віддає CNAME-запис на зовнішнє ім'я
+      (напр. <code>foo.bar.example.com</code>). Використовують, щоб «замапити» зовнішній сервіс під іменем усередині кластера.</span>
+  </div>
+
+  <h3>Як Service знаходить Pod'и — через мітки</h3>
+  <pre><code>   Service (selector: app=web)
+        │  "шли трафік усім Pod'ам з міткою app=web"
+        ├──────────────┬───────────────┐
+        ▼              ▼                ▼
+   ┌─────────┐    ┌─────────┐     ┌─────────┐
+   │  Pod    │    │  Pod    │     │  Pod    │   <span class="cmt"># усі мають мітку app=web</span>
+   │ app=web │    │ app=web │     │ app=web │
+   └─────────┘    └─────────┘     └─────────┘
+   Pod перезапустився з новою IP — Service усе одно його знаходить за міткою.</code></pre>
+
+  <h3>Приклад: відкриваємо застосунок назовні</h3>
+  <pre><code><span class="cmt"># Створити Service типу NodePort для нашого Deployment:</span>
+kubectl expose deployment/kubernetes-bootcamp --type="NodePort" --port 8080
+<span class="cmt"># --type=NodePort — зробити доступним ззовні кластера</span>
+<span class="cmt"># --port 8080     — порт, який слухає застосунок</span>
+
+<span class="cmt"># Подивитися список сервісів:</span>
+kubectl get services
+
+<span class="cmt"># Деталі сервісу (побачиш selector, порти, endpoints):</span>
+kubectl describe services/kubernetes-bootcamp
+
+<span class="cmt"># Витягти призначений NodePort у змінну:</span>
+export NODE_PORT="$(kubectl get services/kubernetes-bootcamp \
+  -o go-template='{{(index .spec.ports 0).nodePort}}')"
+echo "NODE_PORT=$NODE_PORT"
+
+<span class="cmt"># Звернутися до застосунку ззовні (у Minikube IP вузла дає `minikube ip`):</span>
+curl http://"$(minikube ip):$NODE_PORT"</code></pre>
+
+  <h3>Робота з мітками</h3>
+  <pre><code><span class="cmt"># Знайти Pod'и за міткою:</span>
+kubectl get pods -l app=kubernetes-bootcamp
+
+<span class="cmt"># Навісити нову мітку на Pod:</span>
+kubectl label pods &lt;ім'я-pod&gt; version=v1</code></pre>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 4</h4>
+    <div class="q">
+      <p class="qt">1. Навіщо потрібен Service, якщо можна звернутися до Pod за його IP?</p>
+      <label><input type="radio" name="q4_1"> Pod'и ніколи не змінюють IP, Service не потрібен</label>
+      <label data-correct><input type="radio" name="q4_1"> Pod'и смертні й міняють IP; Service дає стабільну точку доступу й балансує трафік</label>
+      <label><input type="radio" name="q4_1"> Service зберігає логи Pod'ів</label>
+      <div class="explain">Пряме звернення за IP ламається при перезапуску Pod. Service — стабільна «вивіска» над набором Pod'ів.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Як Service визначає, яким Pod'ам слати трафік?</p>
+      <label data-correct><input type="radio" name="q4_2"> За селектором міток (label selector) — усім Pod'ам з потрібною міткою</label>
+      <label><input type="radio" name="q4_2"> За жорстко прописаними IP-адресами Pod'ів</label>
+      <label><input type="radio" name="q4_2"> Випадково</label>
+      <div class="explain">Service знаходить «свої» Pod'и за мітками, тому новий Pod з тією ж міткою автоматично потрапляє під трафік.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Який тип Service робить застосунок доступним ТІЛЬКИ всередині кластера?</p>
+      <label data-correct><input type="radio" name="q4_3"> ClusterIP (тип за замовчуванням)</label>
+      <label><input type="radio" name="q4_3"> NodePort</label>
+      <label><input type="radio" name="q4_3"> LoadBalancer</label>
+      <div class="explain">ClusterIP — внутрішня IP, доступна лише в межах кластера. NodePort і LoadBalancer відкривають назовні.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Який тип Service створює зовнішній балансувальник у хмарі з фіксованою зовнішньою IP?</p>
+      <label><input type="radio" name="q4_4"> ClusterIP</label>
+      <label><input type="radio" name="q4_4"> ExternalName</label>
+      <label data-correct><input type="radio" name="q4_4"> LoadBalancer</label>
+      <div class="explain">LoadBalancer — надбудова над NodePort: просить хмару створити зовнішній балансувальник із зовнішньою IP.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 5 ───────────────────────── -->
+<section class="topic" id="t5">
+  <h2 class="tt">5. Масштабування (replicas і ReplicaSet)</h2>
+  <span class="tag">scale · replicaset · навантаження</span>
+
+  <p>Одна копія застосунку впорається з невеликим трафіком. Коли користувачів більше — потрібно більше копій.
+  Масштабувати означає <b>змінити кількість реплік</b> у Deployment: сказати «хочу не 1, а 4 копії».</p>
+
+  <div class="terms">
+    <span class="term"><b>Репліка (replica)</b> — одна копія (екземпляр) застосунку, тобто один Pod.
+      Кілька реплік = кілька однакових Pod'ів, що працюють паралельно.</span>
+    <span class="term"><b>Масштабування (scaling)</b> — зміна кількості реплік Deployment, щоб запустити
+      більше (або менше) екземплярів застосунку й розподілити навантаження.</span>
+    <span class="term"><b>ReplicaSet</b> — об'єкт, який Deployment створює автоматично й який стежить, щоб
+      <i>фактична</i> кількість працюючих Pod'ів дорівнювала <i>бажаній</i>. Саме він підтримує потрібне число копій.</span>
+    <span class="term"><b>Балансування навантаження (load balancing)</b> — Service автоматично розподіляє
+      запити між усіма живими репліками, тому трафік лягає рівномірно.</span>
+  </div>
+
+  <h3>Що відбувається при масштабуванні</h3>
+  <ul>
+    <li>Ти задаєш нову бажану кількість реплік.</li>
+    <li>Створюються нові Pod'и, їх планують на вузли, де є ресурси.</li>
+    <li>ReplicaSet доводить фактичну кількість Pod'ів до бажаної.</li>
+    <li>Service починає балансувати трафік і на нові Pod'и теж — без твого втручання.</li>
+  </ul>
+
+  <h3>Приклад: масштабуємо до 4 реплік</h3>
+  <pre><code><span class="cmt"># Поточний стан Deployment (READY показує готові/бажані):</span>
+kubectl get deployments
+<span class="cmt"># NAME                  READY   UP-TO-DATE   AVAILABLE</span>
+<span class="cmt"># kubernetes-bootcamp   1/1     1            1</span>
+
+<span class="cmt"># Масштабувати до 4 реплік:</span>
+kubectl scale deployments/kubernetes-bootcamp --replicas=4
+
+<span class="cmt"># Перевірити: тепер має бути 4 Pod'и:</span>
+kubectl get pods -o wide        <span class="cmt"># -o wide покаже ще й IP та вузол кожного Pod</span>
+
+<span class="cmt"># Подивитися ReplicaSet (DESIRED і CURRENT мають зійтися):</span>
+kubectl get rs
+<span class="cmt"># NAME                            DESIRED   CURRENT   READY</span>
+<span class="cmt"># kubernetes-bootcamp-xxxxxxxxx   4         4         4</span></code></pre>
+
+  <h3>Перевіримо балансування і зменшимо назад</h3>
+  <pre><code><span class="cmt"># Якщо кілька разів звернутись до Service — відповіді приходять від РІЗНИХ Pod'ів:</span>
+curl http://"$(minikube ip):$NODE_PORT"
+<span class="cmt"># Hello Kubernetes bootcamp! | Running on: ...-wp67j | v=1</span>
+<span class="cmt"># Hello Kubernetes bootcamp! | Running on: ...-hs9dj | v=1   <- інший Pod</span>
+
+<span class="cmt"># Зменшити кількість реплік назад до 2:</span>
+kubectl scale deployments/kubernetes-bootcamp --replicas=2
+<span class="cmt"># зайві Pod'и буде коректно завершено</span></code></pre>
+
+  <div class="note">Чому масштабування таке дешеве: ти лише міняєш число в бажаному стані, а ReplicaSet
+  і Service роблять решту. Жодного ручного запуску копій чи налаштування балансування.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 5</h4>
+    <div class="q">
+      <p class="qt">1. Що насправді означає «масштабувати Deployment»?</p>
+      <label data-correct><input type="radio" name="q5_1"> Змінити кількість реплік (екземплярів застосунку)</label>
+      <label><input type="radio" name="q5_1"> Оновити образ контейнера</label>
+      <label><input type="radio" name="q5_1"> Видалити й створити Deployment заново</label>
+      <div class="explain">Масштабування = зміна числа реплік; нові Pod'и створюються або зайві завершуються.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Хто стежить, щоб фактична кількість Pod'ів дорівнювала бажаній?</p>
+      <label><input type="radio" name="q5_2"> kube-proxy</label>
+      <label data-correct><input type="radio" name="q5_2"> ReplicaSet, який Deployment створює автоматично</label>
+      <label><input type="radio" name="q5_2"> Minikube</label>
+      <div class="explain">ReplicaSet підтримує задану кількість Pod'ів: DESIRED має зійтися з CURRENT.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Ти масштабував застосунок до 4 реплік. Що станеться з трафіком?</p>
+      <label><input type="radio" name="q5_3"> Весь трафік піде лише на першу репліку</label>
+      <label data-correct><input type="radio" name="q5_3"> Service автоматично розподілятиме запити між усіма 4 репліками</label>
+      <label><input type="radio" name="q5_3"> Трафік доведеться балансувати вручну</label>
+      <div class="explain">Service сам балансує навантаження між усіма живими Pod'ами, у т.ч. щойно доданими.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Якою командою масштабувати до 4 реплік?</p>
+      <label data-correct><input type="radio" name="q5_4"> kubectl scale deployments/&lt;ім'я&gt; --replicas=4</label>
+      <label><input type="radio" name="q5_4"> kubectl expose --replicas=4</label>
+      <label><input type="radio" name="q5_4"> kubectl logs --replicas=4</label>
+      <div class="explain"><code>kubectl scale</code> з <code>--replicas</code> задає нову бажану кількість екземплярів.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 6 ───────────────────────── -->
+<section class="topic" id="t6">
+  <h2 class="tt">6. Оновлення без простою (rolling update) і відкат</h2>
+  <span class="tag">rolling update · rollback</span>
+
+  <p>Вийшла нова версія застосунку — треба оновити, але так, щоб користувачі нічого не помітили.
+  Kubernetes робить це через <b>послідовне оновлення (rolling update)</b>: старі Pod'и замінюються
+  новими <i>поступово</i>, а не всі одразу. Тому застосунок увесь час доступний.</p>
+
+  <div class="terms">
+    <span class="term"><b>Rolling update (послідовне оновлення)</b> — стратегія оновлення без простою:
+      Pod'и замінюються поетапно — новий піднімається, стає готовим, і лише тоді прибирається старий.</span>
+    <span class="term"><b>Zero downtime (без простою)</b> — під час оновлення застосунок лишається доступним,
+      бо Service шле трафік тільки на готові Pod'и.</span>
+    <span class="term"><b>maxUnavailable</b> — скільки Pod'ів дозволено мати недоступними під час оновлення
+      (за замовчуванням — 1). Можна задати числом або у відсотках.</span>
+    <span class="term"><b>maxSurge</b> — скільки <i>додаткових</i> нових Pod'ів дозволено створити понад
+      бажану кількість під час оновлення (за замовчуванням — 1).</span>
+    <span class="term"><b>Rollback (відкат)</b> — повернення Deployment до попередньої робочої версії,
+      якщо нова виявилась бракованою.</span>
+  </div>
+
+  <h3>Як працює без простою — по кроках</h3>
+  <ul>
+    <li>Запускається новий Pod з новою версією на вузлі, де є ресурси.</li>
+    <li>Kubernetes чекає, поки новий Pod стане готовим.</li>
+    <li>Лише тоді прибирається один старий Pod.</li>
+    <li>Service увесь цей час шле трафік тільки на готові Pod'и — користувач не бачить збою.</li>
+    <li>Крок повторюється, доки всі Pod'и не оновляться.</li>
+  </ul>
+
+  <div class="warnbox">Щоб rolling update був ефективним, потрібно <b>кілька реплік</b>: якщо репліка одна,
+  під час заміни буде момент без робочого Pod. Тому масштабування (тема 5) і оновлення працюють у парі.</div>
+
+  <h3>Приклад: оновлюємо версію образу</h3>
+  <pre><code><span class="cmt"># Оновити образ контейнера в Deployment з v1 на v2:</span>
+kubectl set image deployments/kubernetes-bootcamp \
+  kubernetes-bootcamp=docker.io/jocatalin/kubernetes-bootcamp:v2
+<span class="cmt"># kubernetes-bootcamp=... — &lt;ім'я-контейнера&gt;=&lt;новий-образ&gt;</span>
+
+<span class="cmt"># Стежити за ходом оновлення:</span>
+kubectl rollout status deployments/kubernetes-bootcamp
+<span class="cmt"># "successfully rolled out" — оновлення завершене</span>
+
+<span class="cmt"># Перевірити, що Pod'и працюють на новій версії:</span>
+kubectl get pods
+kubectl describe pods            <span class="cmt"># у полі Image побачиш :v2</span></code></pre>
+
+  <h3>Якщо версія бракована — відкат</h3>
+  <pre><code><span class="cmt"># Припустимо, викотили неіснуючий/зламаний образ v10 — Pod'и не піднімаються:</span>
+kubectl set image deployments/kubernetes-bootcamp \
+  kubernetes-bootcamp=gcr.io/google-samples/kubernetes-bootcamp:v10
+
+kubectl get pods                 <span class="cmt"># побачиш ErrImagePull / ImagePullBackOff</span>
+kubectl describe pods            <span class="cmt"># у подіях видно причину (образ не тягнеться)</span>
+
+<span class="cmt"># Відкотити до попередньої робочої версії:</span>
+kubectl rollout undo deployments/kubernetes-bootcamp
+
+kubectl get pods                 <span class="cmt"># Pod'и знову Running на робочій версії</span></code></pre>
+
+  <div class="note">Відкат такий самий декларативний, як і все інше: ти не «ставиш стару версію вручну» —
+  Kubernetes сам повертає Deployment до попереднього відомого робочого стану.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 6</h4>
+    <div class="q">
+      <p class="qt">1. У чому суть rolling update?</p>
+      <label><input type="radio" name="q6_1"> Усі Pod'и вимикаються, потім усі піднімаються з новою версією</label>
+      <label data-correct><input type="radio" name="q6_1"> Pod'и замінюються поступово, тому застосунок лишається доступним</label>
+      <label><input type="radio" name="q6_1"> Створюється новий кластер</label>
+      <div class="explain">Послідовна заміна Pod'ів дає оновлення без простою: новий піднявся → старий прибрали.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Чому під час rolling update користувачі не бачать збою?</p>
+      <label data-correct><input type="radio" name="q6_2"> Service шле трафік лише на готові Pod'и, а старий прибирається тільки після готовності нового</label>
+      <label><input type="radio" name="q6_2"> Трафік зупиняється на час оновлення</label>
+      <label><input type="radio" name="q6_2"> Користувачів попереджають листом</label>
+      <div class="explain">Новий Pod спершу стає готовим, лише тоді прибирається старий; трафік іде тільки на готові.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Якою командою оновити образ у Deployment?</p>
+      <label><input type="radio" name="q6_3"> kubectl rollout undo</label>
+      <label data-correct><input type="radio" name="q6_3"> kubectl set image deployments/&lt;ім'я&gt; &lt;контейнер&gt;=&lt;образ&gt;</label>
+      <label><input type="radio" name="q6_3"> kubectl scale</label>
+      <div class="explain"><code>kubectl set image</code> задає новий образ контейнера й запускає rolling update.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Нова версія бракована. Як повернутися до попередньої?</p>
+      <label><input type="radio" name="q6_4"> kubectl delete deployment</label>
+      <label data-correct><input type="radio" name="q6_4"> kubectl rollout undo deployments/&lt;ім'я&gt;</label>
+      <label><input type="radio" name="q6_4"> Перевстановити кластер</label>
+      <div class="explain"><code>kubectl rollout undo</code> відкочує Deployment до попереднього робочого стану.</div>
+    </div>
+    <div class="q">
+      <p class="qt">5. Чому для rolling update важливо мати кілька реплік?</p>
+      <label data-correct><input type="radio" name="q6_5"> Щоб під час заміни одного Pod решта обслуговували трафік — без простою</label>
+      <label><input type="radio" name="q6_5"> Щоб швидше витрачати ресурси</label>
+      <label><input type="radio" name="q6_5"> Кількість реплік не впливає на оновлення</label>
+      <div class="explain">З однією реплікою під час заміни буде момент без робочого Pod. Кілька реплік усувають цей розрив.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 7 ───────────────────────── -->
+<section class="topic" id="t7">
+  <h2 class="tt">7. Namespace — ізоляція ресурсів</h2>
+  <span class="tag">namespace · ізоляція · DNS</span>
+
+  <p>Коли в одному кластері працює кілька команд або кілька середовищ (dev, staging), їхні об'єкти
+  плутаються. <b>Namespace</b> — спосіб поділити один кластер на логічні «кімнати»: усередині кімнати
+  імена мають бути унікальні, але в різних кімнатах можуть повторюватися.</p>
+
+  <div class="terms">
+    <span class="term"><b>Namespace (простір імен)</b> — механізм ізоляції груп ресурсів у межах одного
+      кластера. Створює область видимості для імен: ім'я унікальне <i>в межах</i> namespace, але не між ними.</span>
+    <span class="term"><b>Namespaced-об'єкт</b> — об'єкт, що належить конкретному namespace
+      (Pod, Deployment, Service, ConfigMap, Secret). Два Deployment з іменем <code>web</code> можуть
+      спокійно жити в різних namespace.</span>
+    <span class="term"><b>Cluster-scoped об'єкт</b> — об'єкт, що НЕ належить жодному namespace, а живе на
+      рівні всього кластера: <code>Node</code>, <code>PersistentVolume</code>, <code>StorageClass</code>.
+      Їх не «покладеш» у namespace.</span>
+    <span class="term"><b>FQDN сервісу</b> — повне DNS-ім'я Service у форматі
+      <code>&lt;service&gt;.&lt;namespace&gt;.svc.cluster.local</code>. У своєму namespace досить короткого
+      <code>&lt;service&gt;</code>, між namespace — повне ім'я.</span>
+  </div>
+
+  <h3>Чотири стандартні namespace (створюються самі)</h3>
+  <div class="terms">
+    <span class="term"><b>default</b> — сюди потрапляють твої об'єкти, якщо не вказав інший namespace.
+      У проді в <code>default</code> працювати не рекомендують — краще заводити свій.</span>
+    <span class="term"><b>kube-system</b> — службові об'єкти самого Kubernetes (компоненти панелі управління
+      тощо). Руками туди не ліземо.</span>
+    <span class="term"><b>kube-public</b> — читається всіма клієнтами; зарезервований для кластера й
+      публічно видимих ресурсів.</span>
+    <span class="term"><b>kube-node-lease</b> — тримає Lease-об'єкти для «серцебиття» (heartbeat) вузлів
+      від kubelet.</span>
+  </div>
+
+  <div class="warnbox">Не створюй власні namespace з префіксом <code>kube-</code> — він зарезервований за
+  системою Kubernetes.</div>
+
+  <h3>Команди</h3>
+  <pre><code><span class="cmt"># Список усіх namespace:</span>
+kubectl get namespaces
+
+<span class="cmt"># Створити свій namespace:</span>
+kubectl create namespace my-shop
+
+<span class="cmt"># Виконати команду в конкретному namespace (прапорець -n):</span>
+kubectl get pods -n my-shop
+
+<span class="cmt"># Запам'ятати namespace за замовчуванням для поточного контексту</span>
+<span class="cmt"># (щоб не писати -n щоразу):</span>
+kubectl config set-context --current --namespace=my-shop
+
+<span class="cmt"># Подивитися, які типи об'єктів є namespaced, а які — ні:</span>
+kubectl api-resources --namespaced=true     <span class="cmt"># Pod, Deployment, Service...</span>
+kubectl api-resources --namespaced=false    <span class="cmt"># Node, PersistentVolume...</span></code></pre>
+
+  <div class="note">Коли namespace НЕ потрібні: для «трохи різних» ресурсів краще мітки (labels), а не
+  окремі namespace. Для кластера на кілька людей зазвичай одного namespace достатньо. Namespace потрібні,
+  коли є багато команд/проєктів або треба ділити квоти ресурсів.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 7</h4>
+    <div class="q">
+      <p class="qt">1. Що гарантує namespace щодо імен об'єктів?</p>
+      <label data-correct><input type="radio" name="q7_1"> Унікальність імені в межах namespace, але не між різними namespace</label>
+      <label><input type="radio" name="q7_1"> Унікальність імені в усьому кластері</label>
+      <label><input type="radio" name="q7_1"> Нічого не гарантує щодо імен</label>
+      <div class="explain">Два Deployment з однаковим іменем можуть жити в різних namespace — конфлікту немає.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Який об'єкт НЕ належить жодному namespace (cluster-scoped)?</p>
+      <label><input type="radio" name="q7_2"> Pod</label>
+      <label><input type="radio" name="q7_2"> ConfigMap</label>
+      <label data-correct><input type="radio" name="q7_2"> Node (а також PersistentVolume, StorageClass)</label>
+      <div class="explain">Вузли й томи живуть на рівні кластера; Pod/ConfigMap/Service — namespaced.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Як з іншого namespace звернутися до Service <code>db</code> у namespace <code>shop</code>?</p>
+      <label><input type="radio" name="q7_3"> Просто db</label>
+      <label data-correct><input type="radio" name="q7_3"> db.shop.svc.cluster.local (повне FQDN)</label>
+      <label><input type="radio" name="q7_3"> shop/db</label>
+      <div class="explain">У своєму namespace досить <code>db</code>; між namespace — повне DNS-ім'я.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. У який namespace потраплять об'єкти, якщо не вказати namespace явно?</p>
+      <label><input type="radio" name="q7_4"> kube-system</label>
+      <label data-correct><input type="radio" name="q7_4"> default</label>
+      <label><input type="radio" name="q7_4"> kube-public</label>
+      <div class="explain">За замовчуванням — <code>default</code>; у проді радять заводити власний namespace.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 8 ───────────────────────── -->
+<section class="topic" id="t8">
+  <h2 class="tt">8. ConfigMap — конфігурація окремо від образу</h2>
+  <span class="tag">configmap · конфігурація</span>
+
+  <p>Поганий підхід — «зашивати» налаштування (адресу БД, назву файлу, кількість життів у грі) прямо в
+  образ контейнера: тоді для кожного середовища потрібен свій образ. <b>ConfigMap</b> дає винести
+  <i>неконфіденційну</i> конфігурацію назовні, і один образ працює скрізь.</p>
+
+  <div class="terms">
+    <span class="term"><b>ConfigMap</b> — об'єкт API, що зберігає <i>неконфіденційні</i> дані у вигляді
+      пар ключ/значення. Відв'язує налаштування від образу, роблячи застосунок переносним між середовищами.</span>
+    <span class="term"><b>Ліміт розміру</b> — ConfigMap не може перевищувати <b>1 MiB</b>. Для великих даних
+      це не сховище.</span>
+    <span class="term"><b>Поле <code>data</code></b> — звичайні UTF-8 рядки (ключ/значення або цілі файли).</span>
+    <span class="term"><b>Immutable ConfigMap</b> — починаючи з v1.19, ConfigMap можна позначити незмінним
+      (<code>immutable: true</code>): його не оновиш випадково, і це зменшує навантаження на кластер.</span>
+    <span class="term"><b>Одне правило namespace</b> — Pod і ConfigMap, який він споживає, мають бути
+      в одному namespace.</span>
+  </div>
+
+  <h3>Три способи, як Pod споживає ConfigMap</h3>
+  <ul>
+    <li>як <b>змінні середовища</b> (env);</li>
+    <li>як <b>аргументи команди</b> контейнера;</li>
+    <li>як <b>файли у змонтованому томі</b> (read-only).</li>
+  </ul>
+
+  <h3>Приклад: ConfigMap і його підключення в Pod</h3>
+  <pre><code><span class="cmt"># configmap.yaml — конфігурація застосунку</span>
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: game-demo
+data:
+  player_initial_lives: "3"                 <span class="cmt"># проста пара ключ/значення</span>
+  game.properties: |                        <span class="cmt"># ціла "файлова" властивість</span>
+    enemy.types=aliens,monsters
+    player.maximum-lives=5</code></pre>
+
+  <pre><code><span class="cmt"># pod.yaml — підключаємо ConfigMap двома способами одразу</span>
+apiVersion: v1
+kind: Pod
+metadata:
+  name: configmap-demo-pod
+spec:
+  containers:
+    - name: demo
+      image: alpine
+      command: ["sleep", "3600"]
+      env:
+        - name: PLAYER_INITIAL_LIVES        <span class="cmt"># 1) як змінна середовища</span>
+          valueFrom:
+            configMapKeyRef:
+              name: game-demo                <span class="cmt"># з якого ConfigMap</span>
+              key: player_initial_lives      <span class="cmt"># який ключ узяти</span>
+      volumeMounts:
+        - name: config
+          mountPath: "/config"               <span class="cmt"># 2) як файли в каталозі /config</span>
+          readOnly: true
+  volumes:
+    - name: config
+      configMap:
+        name: game-demo</code></pre>
+
+  <h3>Розбір: що роблять <code>volumeMounts</code> і <code>volumes</code></h3>
+  <p>Найчастіше питання тут — навіщо аж два блоки. Відповідь: це спосіб віддати ConfigMap у контейнер
+  <b>не змінними середовища, а справжніми файлами на диску</b>. І зробити це в YAML завжди треба у дві дії,
+  які працюють у парі:</p>
+
+  <div class="terms">
+    <span class="term"><b><code>volumes</code></b> (на рівні Pod) — <i>оголошує</i> том: «візьми ConfigMap
+      <code>game-demo</code> і перетвори кожен його ключ на файл». На цьому етапі том лише визначений —
+      він ще нікуди не під'єднаний.</span>
+    <span class="term"><b><code>volumeMounts</code></b> (на рівні контейнера) — <i>під'єднує</i> вже
+      оголошений том у конкретну точку файлової системи контейнера (<code>mountPath: /config</code>).</span>
+    <span class="term"><b>Зв'язок між ними — поле <code>name</code></b>. У прикладі обидва мають
+      <code>name: config</code> — саме так Kubernetes розуміє, що монтувати треба саме цей том.
+      Якщо імена не збігаються — Pod не стартує.</span>
+    <span class="term"><b><code>mountPath</code></b> — каталог <i>усередині контейнера</i>, де з'являться файли
+      (тут <code>/config</code>). Це не шлях на твоєму хості, а шлях усередині контейнера.</span>
+    <span class="term"><b><code>readOnly: true</code></b> — контейнер зможе лише читати ці файли, не
+      змінювати. Конфіг прийшов «згори», застосунок його не псує.</span>
+  </div>
+
+  <p>Що фактично побачить застосунок усередині контейнера: у каталозі <code>/config</code> з'явиться
+  <b>по одному файлу на кожен ключ</b> ConfigMap, а вмістом файлу буде значення цього ключа:</p>
+
+  <pre><code>ConfigMap game-demo              Контейнер, каталог /config
+   data:                            /config/
+     player_initial_lives: "3"  ─►    player_initial_lives     <span class="cmt"># вміст: 3</span>
+     game.properties: |         ─►    game.properties          <span class="cmt"># вміст: enemy.types=...</span>
+     user-interface.properties  ─►    user-interface.properties
+   <span class="cmt"># ключ ConfigMap  →  ім'я файлу;   значення ключа  →  вміст файлу</span></code></pre>
+
+  <h3>Коли файли, а коли змінні середовища (<code>env</code>)</h3>
+  <ul>
+    <li><b>env</b> зручні, коли значень мало й вони короткі (один рядок): <code>PORT</code>, <code>LOG_LEVEL</code>.
+      Але значення зчитується <i>один раз при старті</i> контейнера — зміниш ConfigMap, env у живому Pod не оновиться.</li>
+    <li><b>Файли (volume)</b> потрібні, коли:
+      <ul>
+        <li>застосунок очікує саме <b>конфіг-файл</b> (<code>application.properties</code>, <code>nginx.conf</code>, <code>config.json</code>);</li>
+        <li>значення велике або багаторядкове (цілий файл у ключі через <code>|</code>);</li>
+        <li>хочеш, щоб оновлення ConfigMap <b>саме підтягнулось у файл</b> без перестворення Pod
+          (Kubernetes оновлює змонтовані файли автоматично, з невеликою затримкою; env так не вміє).</li>
+      </ul>
+    </li>
+  </ul>
+
+  <div class="note">Коротко: <code>volumes</code> каже «<i>який</i> ConfigMap перетворити на файли»,
+  <code>volumeMounts</code> каже «<i>куди</i> в контейнері їх покласти», а однакове <code>name</code>
+  склеює ці дві частини. Точно та сама пара <code>volumes</code>/<code>volumeMounts</code> працює і для
+  Secret (тема 9) — лише замість <code>configMap:</code> буде <code>secret:</code>.</div>
+
+  <pre><code><span class="cmt"># Застосувати й перевірити:</span>
+kubectl apply -f configmap.yaml
+kubectl apply -f pod.yaml
+kubectl exec configmap-demo-pod -- printenv PLAYER_INITIAL_LIVES   <span class="cmt"># спосіб env -> 3</span>
+kubectl exec configmap-demo-pod -- ls /config                     <span class="cmt"># спосіб файли: по файлу на ключ</span>
+kubectl exec configmap-demo-pod -- cat /config/game.properties    <span class="cmt"># вміст файлу = значення ключа</span>
+
+<span class="cmt"># Швидко створити ConfigMap з командного рядка (без YAML):</span>
+kubectl create configmap app-config --from-literal=LOG_LEVEL=debug</code></pre>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 8</h4>
+    <div class="q">
+      <p class="qt">1. Які дані призначено зберігати в ConfigMap?</p>
+      <label data-correct><input type="radio" name="q8_1"> Неконфіденційну конфігурацію у вигляді ключ/значення</label>
+      <label><input type="radio" name="q8_1"> Паролі й токени</label>
+      <label><input type="radio" name="q8_1"> Образи контейнерів</label>
+      <div class="explain">Для чутливих даних — Secret. ConfigMap — саме для НЕсекретної конфігурації.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Який максимальний розмір ConfigMap?</p>
+      <label><input type="radio" name="q8_2"> Необмежений</label>
+      <label data-correct><input type="radio" name="q8_2"> 1 MiB</label>
+      <label><input type="radio" name="q8_2"> 1 GiB</label>
+      <div class="explain">ConfigMap не може перевищувати 1 MiB — це не сховище для великих файлів.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Яким способом Pod НЕ може споживати ConfigMap?</p>
+      <label><input type="radio" name="q8_3"> Як змінні середовища</label>
+      <label><input type="radio" name="q8_3"> Як файли у змонтованому томі</label>
+      <label data-correct><input type="radio" name="q8_3"> Напряму з іншого namespace без копіювання</label>
+      <div class="explain">Pod і ConfigMap мають бути в одному namespace. Env, файли й аргументи команди — валідні способи.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 9 ───────────────────────── -->
+<section class="topic" id="t9">
+  <h2 class="tt">9. Secret — чутливі дані (і чому це не шифрування)</h2>
+  <span class="tag">secret · безпека</span>
+
+  <p><b>Secret</b> — як ConfigMap, але для <i>чутливих</i> даних: паролів, токенів, ключів, TLS-сертифікатів.
+  Мета — не тримати секрети в образі чи в описі Pod. Але тут є критичний нюанс, який люблять питати на
+  співбесіді — читай блок попередження.</p>
+
+  <div class="terms">
+    <span class="term"><b>Secret</b> — об'єкт для зберігання невеликих обсягів чутливих даних
+      (паролі, токени, ключі). Структурно схожий на ConfigMap: пари ключ/значення, споживається так само.</span>
+    <span class="term"><b>Base64 ≠ шифрування</b> — значення в Secret закодовані <b>base64</b>, а НЕ
+      зашифровані. Base64 — це просто формат кодування, будь-хто його декодує. Це найчастіша пастка.</span>
+    <span class="term"><b>Encryption at rest (шифрування сховища)</b> — окреме налаштування кластера,
+      яке реально шифрує Secret у etcd. За замовчуванням його треба увімкнути самому.</span>
+    <span class="term"><b>Opaque</b> — тип Secret за замовчуванням для довільних даних користувача.
+      Є й спеціальні типи: <code>kubernetes.io/tls</code> (TLS-сертифікати),
+      <code>kubernetes.io/dockerconfigjson</code> (доступ до приватного реєстру образів) тощо.</span>
+  </div>
+
+  <div class="warnbox"><b>Головне про безпеку (дослівно з документації):</b> Secret у Kubernetes
+  <u>не захищені за замовчуванням</u>. Дані зберігаються в etcd у <b>незашифрованому</b> вигляді (лише
+  base64). Будь-хто з доступом до API або etcd прочитає їх; будь-хто, хто може створювати Pod у namespace,
+  може прочитати всі Secret цього namespace. Тому в проді обов'язково: (1) увімкнути encryption at rest,
+  (2) налаштувати RBAC за принципом найменших прав, (3) розглянути зовнішні сховища секретів
+  (Vault, Secrets Store CSI Driver).</div>
+
+  <h3>Приклад: Secret і споживання в Pod</h3>
+  <pre><code><span class="cmt"># Безпечніше створювати Secret командою (сам закодує base64),</span>
+<span class="cmt"># ніж тримати base64 у файлі в git:</span>
+kubectl create secret generic db-cred \
+  --from-literal=username=admin \
+  --from-literal=password='S3cr3t!'
+
+<span class="cmt"># Подивитись (значення будуть у base64 — НЕ зашифровані!):</span>
+kubectl get secret db-cred -o yaml
+echo 'YWRtaW4=' | base64 -d        <span class="cmt"># -> admin  (ось так легко "розсекретити")</span></code></pre>
+
+  <pre><code><span class="cmt"># Підключення Secret у Pod як змінних середовища:</span>
+apiVersion: v1
+kind: Pod
+metadata:
+  name: secret-demo
+spec:
+  containers:
+    - name: app
+      image: alpine
+      command: ["sleep","3600"]
+      env:
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:                    <span class="cmt"># як ConfigMap, але secretKeyRef</span>
+              name: db-cred
+              key: username
+        - name: DB_PASS
+          valueFrom:
+            secretKeyRef:
+              name: db-cred
+              key: password</code></pre>
+
+  <h3>Спеціальні типи Secret (часто потрібні на практиці)</h3>
+  <pre><code><span class="cmt"># Доступ до приватного Docker-реєстру (для imagePullSecrets):</span>
+kubectl create secret docker-registry regcred \
+  --docker-server=registry.example.com \
+  --docker-username=me --docker-password=pass
+
+<span class="cmt"># TLS-сертифікат для Ingress (тема 10):</span>
+kubectl create secret tls my-tls --cert=tls.crt --key=tls.key</code></pre>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 9</h4>
+    <div class="q">
+      <p class="qt">1. Secret зберігає значення зашифрованими за замовчуванням?</p>
+      <label><input type="radio" name="q9_1"> Так, це і є головна мета Secret</label>
+      <label data-correct><input type="radio" name="q9_1"> Ні — лише base64-кодування; шифрування треба вмикати окремо</label>
+      <label><input type="radio" name="q9_1"> Так, AES-256 завжди увімкнено</label>
+      <div class="explain">Класична пастка: base64 — це кодування, не шифрування. Encryption at rest вмикають окремо.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Хто може прочитати Secret у namespace за замовчуванням?</p>
+      <label data-correct><input type="radio" name="q9_2"> Будь-хто з доступом до API/etcd і той, хто може створювати Pod у цьому namespace</label>
+      <label><input type="radio" name="q9_2"> Тільки адміністратор кластера</label>
+      <label><input type="radio" name="q9_2"> Ніхто, Secret недоступні</label>
+      <div class="explain">Саме тому потрібні RBAC за принципом найменших прав і encryption at rest.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Чим Secret відрізняється від ConfigMap по способу підключення в Pod?</p>
+      <label data-correct><input type="radio" name="q9_3"> Майже нічим: ті самі env/volume, лише secretKeyRef замість configMapKeyRef</label>
+      <label><input type="radio" name="q9_3"> Secret можна підключити тільки як файл</label>
+      <label><input type="radio" name="q9_3"> Secret не можна підключити до Pod взагалі</label>
+      <div class="explain">Структурно вони близнюки; відрізняється призначення (чутливі дані) й ключове слово посилання.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Який тип Secret потрібен для доступу до приватного реєстру образів?</p>
+      <label><input type="radio" name="q9_4"> Opaque</label>
+      <label data-correct><input type="radio" name="q9_4"> docker-registry (kubernetes.io/dockerconfigjson)</label>
+      <label><input type="radio" name="q9_4"> tls</label>
+      <div class="explain">Його вказують у <code>imagePullSecrets</code>, щоб Kubernetes міг тягнути приватні образи.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── TOPIC 10 ───────────────────────── -->
+<section class="topic" id="t10">
+  <h2 class="tt">10. Ingress — HTTP/HTTPS-маршрутизація ззовні</h2>
+  <span class="tag">ingress · мережа · HTTP</span>
+
+  <p>Service типу NodePort/LoadBalancer відкриває застосунок ззовні, але на кожен застосунок — окремий
+  порт/балансувальник. <b>Ingress</b> дає розумнішу «вхідну браму»: один вхід на HTTP/HTTPS, а далі
+  маршрутизація за <i>доменом</i> і <i>шляхом</i> до потрібного Service.</p>
+
+  <div class="terms">
+    <span class="term"><b>Ingress</b> — об'єкт API, що керує зовнішнім доступом до сервісів (зазвичай
+      HTTP/HTTPS): маршрутизація за host і path, балансування, TLS-термінація, віртуальні хости за іменем.</span>
+    <span class="term"><b>Ingress controller</b> — <i>окремий</i> компонент (напр. ingress-nginx), який
+      реально виконує правила Ingress. <b>Сам Ingress без контролера не робить нічого</b> — це головна пастка.</span>
+    <span class="term"><b>IngressClass</b> — вказує, який саме контролер обслуговує цей Ingress
+      (<code>ingressClassName</code>). Якщо не задати — має бути контролер за замовчуванням.</span>
+    <span class="term"><b>TLS-термінація</b> — Ingress може приймати HTTPS і «роздягати» TLS на вході,
+      передаючи далі звичайний трафік. Сертифікат зберігають у Secret типу <code>tls</code> (тема 9).</span>
+    <span class="term"><b>pathType</b> — як зіставляти шлях: <code>Prefix</code> (за префіксом) чи
+      <code>Exact</code> (точний збіг).</span>
+  </div>
+
+  <div class="warnbox"><b>Створити Ingress-ресурс — ще не означає, що він працює.</b> Дослівно з
+  документації: «Only creating an Ingress resource has no effect». Спершу має бути встановлений
+  Ingress controller. У Minikube це робиться одним аддоном (див. нижче).</div>
+
+  <div class="note">Ingress обслуговує лише HTTP/HTTPS. Для інших протоколів/портів (напр. TCP БД) —
+  і далі Service типу NodePort або LoadBalancer. Примітка: офіційно Ingress API «заморожено» — нові
+  проєкти Kubernetes рекомендує Gateway API, але Ingress досі всюди й стабільний.</div>
+
+  <h3>Приклад: маршрутизація за шляхом</h3>
+  <pre><code>apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shop-ingress
+spec:
+  ingressClassName: nginx                   <span class="cmt"># який контролер обслуговує</span>
+  rules:
+    - host: shop.local                      <span class="cmt"># за яким доменом приймати</span>
+      http:
+        paths:
+          - path: /api                      <span class="cmt"># /api/* -> сервіс backend</span>
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port: { number: 8080 }
+          - path: /                         <span class="cmt"># решта -> сервіс frontend</span>
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port: { number: 80 }</code></pre>
+
+  <pre><code><span class="cmt"># У Minikube спершу вмикаємо контролер (інакше Ingress мовчить):</span>
+minikube addons enable ingress
+
+kubectl apply -f ingress.yaml
+kubectl get ingress                         <span class="cmt"># поле ADDRESS з'явиться, коли контролер підхопить</span>
+
+<span class="cmt"># Щоб домен shop.local резолвився локально — додати в /etc/hosts:</span>
+<span class="cmt"># &lt;minikube ip&gt;  shop.local</span>
+curl http://shop.local/api</code></pre>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — тема 10</h4>
+    <div class="q">
+      <p class="qt">1. Ти створив Ingress-ресурс, але трафік не ходить. Найімовірніша причина?</p>
+      <label data-correct><input type="radio" name="q10_1"> Не встановлено Ingress controller — без нього Ingress нічого не робить</label>
+      <label><input type="radio" name="q10_1"> Ingress завжди працює одразу, проблема в іншому</label>
+      <label><input type="radio" name="q10_1"> Треба перезапустити кластер</label>
+      <div class="explain">«Only creating an Ingress resource has no effect» — потрібен контролер (у Minikube: addons enable ingress).</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. За чим Ingress маршрутизує запити?</p>
+      <label data-correct><input type="radio" name="q10_2"> За host (доменом) і path (шляхом) HTTP/HTTPS-запиту</label>
+      <label><input type="radio" name="q10_2"> За IP-адресою Pod</label>
+      <label><input type="radio" name="q10_2"> За іменем вузла</label>
+      <div class="explain">Правила Ingress зіставляють домен і шлях, спрямовуючи трафік на потрібний Service.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Треба відкрити назовні TCP-порт бази даних (не HTTP). Що використати?</p>
+      <label><input type="radio" name="q10_3"> Ingress</label>
+      <label data-correct><input type="radio" name="q10_3"> Service типу NodePort або LoadBalancer</label>
+      <label><input type="radio" name="q10_3"> ConfigMap</label>
+      <div class="explain">Ingress — лише для HTTP/HTTPS. Інші протоколи/порти — через NodePort/LoadBalancer.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Де зберігається TLS-сертифікат для HTTPS в Ingress?</p>
+      <label><input type="radio" name="q10_4"> У ConfigMap</label>
+      <label data-correct><input type="radio" name="q10_4"> У Secret типу tls</label>
+      <label><input type="radio" name="q10_4"> Прямо в YAML Ingress відкритим текстом</label>
+      <div class="explain">Сертифікат і ключ кладуть у Secret типу <code>kubernetes.io/tls</code> і посилаються на нього з Ingress.</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────── LAB ───────────────────────── -->
+<section class="topic" id="lab" style="border-color:var(--accent)">
+  <h2 class="tt">Практика: розгортаємо власний застосунок вручну</h2>
+  <span class="tag">лабораторна · вручну · крок за кроком</span>
+
+  <p>Тепер зберемо все докупи на <b>власному</b> застосунку. Робимо <b>вручну</b>: простий HTTP-сервер,
+  свій образ, свій namespace, конфіг у ConfigMap, пароль у Secret, Deployment через YAML, доступ через
+  Service і Ingress, а потім масштабування й оновлення. Кожен крок — з очікуваним результатом і поясненням,
+  що щойно сталося.</p>
+
+  <div class="warnbox">Передумова: виконано тему 1 — <code>minikube start</code> працює,
+  <code>kubectl get nodes</code> показує вузол <code>Ready</code>.</div>
+
+  <h3>Крок 1. Власний застосунок + образ</h3>
+  <p>Напишемо мінімальний веб-сервер, який читає порт і привітання з оточення (тобто з ConfigMap/Secret).</p>
+  <pre><code><span class="cmt"># app.js — крихітний HTTP-сервер на Node.js</span>
+const http = require('http');
+const port = process.env.PORT || 8080;        <span class="cmt"># прийде з ConfigMap</span>
+const greet = process.env.GREETING || 'Hi';   <span class="cmt"># прийде з ConfigMap</span>
+const token = process.env.API_TOKEN || 'none';<span class="cmt"># прийде з Secret</span>
+http.createServer((req, res) =&gt; {
+  res.end(`${greet} from ${process.env.HOSTNAME}! token=${token}\n`);
+}).listen(port, () =&gt; console.log('listening on', port));</code></pre>
+  <pre><code><span class="cmt"># Dockerfile</span>
+FROM node:20-alpine
+WORKDIR /app
+COPY app.js .
+EXPOSE 8080
+CMD ["node", "app.js"]</code></pre>
+  <pre><code><span class="cmt"># ВАЖЛИВО: Minikube має власний Docker, окремий від твого.</span>
+<span class="cmt"># Перемикаємо docker-клієнт на двигун Minikube, щоб образ зібрався "всередині":</span>
+eval $(minikube docker-env)
+
+<span class="cmt"># Тепер збираємо образ — він одразу буде видимий кластеру:</span>
+docker build -t myapp:v1 .
+
+<span class="cmt"># (Альтернатива без eval: зібрати локально і завантажити в Minikube)</span>
+<span class="cmt"># docker build -t myapp:v1 . && minikube image load myapp:v1</span></code></pre>
+  <div class="note">Чому цей крок окремий: Kubernetes тягне образи з реєстру, а <code>myapp:v1</code> ніде не
+  опублікований. Тому або будуємо прямо в двигуні Minikube (<code>eval</code>), або вантажимо
+  <code>minikube image load</code>. У Deployment тоді ставимо <code>imagePullPolicy: IfNotPresent</code>,
+  щоб кластер не ліз у зовнішній реєстр.</div>
+
+  <h3>Крок 2. Свій namespace</h3>
+  <pre><code>kubectl create namespace myshop
+kubectl config set-context --current --namespace=myshop   <span class="cmt"># далі працюємо тут, без -n</span>
+kubectl get ns myshop</code></pre>
+
+  <h3>Крок 3. ConfigMap і Secret</h3>
+  <pre><code><span class="cmt"># Неконфіденційна конфігурація:</span>
+kubectl create configmap myapp-config \
+  --from-literal=PORT=8080 \
+  --from-literal=GREETING='Pryvit'
+
+<span class="cmt"># Чутливі дані (kubectl сам закодує base64; пам'ятай — це НЕ шифрування):</span>
+kubectl create secret generic myapp-secret \
+  --from-literal=API_TOKEN='t0p-s3cr3t'
+
+kubectl get configmap myapp-config -o yaml
+kubectl get secret myapp-secret -o yaml</code></pre>
+
+  <h3>Крок 4. Deployment (вручну, YAML) + apply</h3>
+  <pre><code><span class="cmt"># deployment.yaml</span>
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp
+spec:
+  replicas: 2                               <span class="cmt"># 2 копії — пригодиться для rolling update</span>
+  selector:
+    matchLabels: { app: myapp }
+  template:
+    metadata:
+      labels: { app: myapp }                <span class="cmt"># за цією міткою Service знайде Pod'и</span>
+    spec:
+      containers:
+        - name: myapp
+          image: myapp:v1
+          imagePullPolicy: IfNotPresent     <span class="cmt"># брати локальний образ, не з реєстру</span>
+          ports: [{ containerPort: 8080 }]
+          envFrom:
+            - configMapRef: { name: myapp-config }   <span class="cmt"># усі ключі ConfigMap -> env</span>
+          env:
+            - name: API_TOKEN               <span class="cmt"># секрет окремо</span>
+              valueFrom:
+                secretKeyRef:
+                  name: myapp-secret
+                  key: API_TOKEN</code></pre>
+  <pre><code>kubectl apply -f deployment.yaml
+kubectl get pods -w                          <span class="cmt"># -w: стежити, доки обидва стануть Running</span>
+kubectl logs deploy/myapp                    <span class="cmt"># "listening on 8080"</span></code></pre>
+
+  <h3>Крок 5. Service (NodePort) і перевірка</h3>
+  <pre><code>kubectl expose deployment myapp --type=NodePort --port=8080
+kubectl get svc myapp
+
+<span class="cmt"># Найпростіший спосіб відкрити у Minikube — одразу дасть URL:</span>
+minikube service myapp -n myshop --url
+curl "$(minikube service myapp -n myshop --url)"
+<span class="cmt"># -> Pryvit from myapp-xxxx! token=t0p-s3cr3t   (конфіг і секрет дійшли в застосунок)</span></code></pre>
+
+  <h3>Крок 6. Ingress (за бажанням — закріпити тему 10)</h3>
+  <pre><code>minikube addons enable ingress                <span class="cmt"># підняти Ingress controller</span></code></pre>
+  <pre><code><span class="cmt"># ingress.yaml</span>
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: myapp-ing
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: myshop.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: myapp
+                port: { number: 8080 }</code></pre>
+  <pre><code>kubectl apply -f ingress.yaml
+<span class="cmt"># додати в /etc/hosts рядок: &lt;minikube ip&gt;  myshop.local</span>
+echo "$(minikube ip)  myshop.local" | sudo tee -a /etc/hosts
+curl http://myshop.local/</code></pre>
+
+  <h3>Крок 7. Масштабування й оновлення (теми 5–6)</h3>
+  <pre><code><span class="cmt"># Масштабуємо до 4 реплік:</span>
+kubectl scale deployment myapp --replicas=4
+kubectl get pods -o wide
+
+<span class="cmt"># Зміни GREETING у app.js, збери образ як :v2, і зроби rolling update:</span>
+<span class="cmt"># eval $(minikube docker-env) && docker build -t myapp:v2 .</span>
+kubectl set image deployment/myapp myapp=myapp:v2
+kubectl rollout status deployment/myapp       <span class="cmt"># стежимо за оновленням без простою</span>
+
+<span class="cmt"># Якщо нова версія бракована — відкат:</span>
+kubectl rollout undo deployment/myapp</code></pre>
+
+  <h3>Крок 8. Прибрати за собою</h3>
+  <pre><code><span class="cmt"># Видалити все одним махом — разом з namespace:</span>
+kubectl delete namespace myshop
+
+<span class="cmt"># Повернути контекст у default:</span>
+kubectl config set-context --current --namespace=default
+
+<span class="cmt"># За потреби — зупинити кластер:</span>
+minikube stop</code></pre>
+
+  <div class="note">Що ти щойно зробив вручну: зібрав власний образ → ізолював його в namespace →
+  виніс конфіг у ConfigMap і секрет у Secret → описав Deployment у YAML і застосував → відкрив через Service
+  і Ingress → відмасштабував, оновив і відкотив. Це повний життєвий цикл застосунку в Kubernetes.</div>
+
+  <div class="quiz" data-quiz>
+    <h4>Опитувальник — практика</h4>
+    <div class="q">
+      <p class="qt">1. Навіщо <code>eval $(minikube docker-env)</code> перед build образу?</p>
+      <label data-correct><input type="radio" name="qlab_1"> Щоб образ зібрався у двигуні Minikube і був видимий кластеру без зовнішнього реєстру</label>
+      <label><input type="radio" name="qlab_1"> Щоб увімкнути Ingress</label>
+      <label><input type="radio" name="qlab_1"> Щоб створити namespace</label>
+      <div class="explain">Minikube має окремий Docker. Без цього (або без <code>minikube image load</code>) кластер не знайде локальний образ.</div>
+    </div>
+    <div class="q">
+      <p class="qt">2. Чому в Deployment стоїть <code>imagePullPolicy: IfNotPresent</code>?</p>
+      <label data-correct><input type="radio" name="qlab_2"> Щоб брати вже наявний локальний образ, а не тягнути з зовнішнього реєстру</label>
+      <label><input type="radio" name="qlab_2"> Щоб завжди качати найсвіжіший образ з Docker Hub</label>
+      <label><input type="radio" name="qlab_2"> Це вимога Ingress</label>
+      <div class="explain">Наш <code>myapp:v1</code> ніде не опублікований; IfNotPresent каже використати локальну копію.</div>
+    </div>
+    <div class="q">
+      <p class="qt">3. Конфіг (GREETING) і токен (API_TOKEN) — звідки їх бере контейнер?</p>
+      <label data-correct><input type="radio" name="qlab_3"> GREETING з ConfigMap (envFrom), API_TOKEN з Secret (secretKeyRef) — через env</label>
+      <label><input type="radio" name="qlab_3"> Обидва зашиті в образ</label>
+      <label><input type="radio" name="qlab_3"> Обидва з Ingress</label>
+      <div class="explain">Саме так ми відв'язали конфігурацію й секрети від образу — один образ працює з різними налаштуваннями.</div>
+    </div>
+    <div class="q">
+      <p class="qt">4. Якою однією командою прибрати ВСІ створені об'єкти лабораторної?</p>
+      <label><input type="radio" name="qlab_4"> minikube stop</label>
+      <label data-correct><input type="radio" name="qlab_4"> kubectl delete namespace myshop</label>
+      <label><input type="radio" name="qlab_4"> kubectl rollout undo</label>
+      <div class="explain">Видалення namespace зносить усі namespaced-об'єкти всередині (Deployment, Service, ConfigMap, Secret, Ingress).</div>
+    </div>
+    <button onclick="checkQuiz(this)">Перевірити</button>
+    <div class="score"></div>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <p>Факти звірені з офіційною документацією Kubernetes:</p>
+  <p>
+    <a href="https://kubernetes.io/uk/docs/tutorials/kubernetes-basics/">Kubernetes Basics (туторіал)</a> ·
+    <a href="https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/">Namespaces</a> ·
+    <a href="https://kubernetes.io/docs/concepts/configuration/configmap/">ConfigMap</a> ·
+    <a href="https://kubernetes.io/docs/concepts/configuration/secret/">Secret</a> ·
+    <a href="https://kubernetes.io/docs/concepts/services-networking/ingress/">Ingress</a>
+  </p>
+  <p>Модулі туторіалу, яких нема в українському перекладі, взято з англомовного оригіналу того ж туторіалу.</p>
+  <p>Курс відкривається офлайн — подвійним кліком по файлу <code>kubernetes-course.html</code>.</p>
+</footer>
+
+<script>
+function checkQuiz(btn){
+  var quiz = btn.closest('[data-quiz]');
+  var questions = quiz.querySelectorAll('.q');
+  var total = questions.length, correct = 0;
+  questions.forEach(function(q){
+    var labels = q.querySelectorAll('label');
+    var answered = false, right = false;
+    labels.forEach(function(l){
+      l.classList.remove('correct','wrong');
+      var input = l.querySelector('input');
+      var isCorrect = l.hasAttribute('data-correct');
+      if(isCorrect) l.classList.add('correct');      // підсвітити правильну
+      if(input.checked){
+        answered = true;
+        if(isCorrect){ right = true; }
+        else { l.classList.add('wrong'); }           // підсвітити хибний вибір
+      }
+    });
+    if(right) correct++;
+    var ex = q.querySelector('.explain');
+    if(ex) ex.style.display = 'block';               // показати пояснення
+  });
+  var score = quiz.querySelector('.score');
+  var pct = Math.round(correct/total*100);
+  score.textContent = 'Результат: ' + correct + ' / ' + total + ' (' + pct + '%)';
+  score.style.color = (correct===total) ? 'var(--accent2)' : (pct>=50 ? 'var(--warn)' : 'var(--bad)');
+}
+</script>
+</body>
+</html>
